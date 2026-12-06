@@ -1,0 +1,108 @@
+# Juramento de Cinzas — protótipo
+
+Jogo de navegador dark fantasy, no estilo "idle RPG" (missões com tempo, trabalho por horas, treino com ouro), com dois modos de PvP e loja premium.
+
+## Como rodar (Linux)
+
+```bash
+cd jogo
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn servidor.app:app --host 0.0.0.0 --port 8000
+```
+
+Abra `http://localhost:8000`. Para testar a Arena PvP de verdade, abra uma segunda janela anônima e crie outra conta.
+
+- **Modo teste de tempo**: por padrão `JC_ESCALA=60` (1 minuto de jogo = 1 segundo). Para tempo real: `JC_ESCALA=1 uvicorn ...`
+- **Banco**: SQLite em `jogo/jogo.db` (mude com `JC_DB=/caminho/arquivo.db`).
+- **Testes**: `pip install -r requirements-dev.txt && python -m pytest testes`
+
+## Arquitetura
+
+| Parte | Tecnologia | Por quê |
+|---|---|---|
+| Servidor | Python 3 + FastAPI + Uvicorn | Rápido de escrever, assíncrono (WebSocket nativo), roda em qualquer Linux |
+| Banco | SQLite (protótipo) → PostgreSQL (produção) | Zero configuração agora; mesma interface depois |
+| Tempo real | WebSocket (`/ws/arena`) | Arena ao vivo com dois jogadores conectados |
+| Cliente | HTML + CSS + JS puro, sem build | Leve, abre em qualquer navegador, celular incluso |
+
+**O servidor é a autoridade.** O navegador só pede ações (`POST /api/acao/{nome}`); toda regra, sorteio, combate e recompensa roda em Python. Num jogo com loja paga isso é obrigatório — se o combate rodasse no JS, qualquer um editaria o próprio ouro pelo console.
+
+```
+jogo/
+  servidor/
+    dados.py    conteúdo: classes, inimigos, itens, história, loja
+    regras.py   regras: progressão, itens, combate automático, missões, duelos, premium
+    arena.py    PvP ao vivo: fila, salas, motor por zonas, bot
+    db.py       SQLite: contas (senha com PBKDF2), sessões, estado do jogador
+    app.py      rotas HTTP + WebSocket + arquivos do site
+  web/          index.html, css/, js/ (ui, telas, arena, main)
+  testes/       testes das regras
+```
+
+## História
+
+A Companhia do Corvo Cinzento sitiava Valmora quando veio a **Noite Sem Aurora**: o Bispo Serafim, da Igreja do Sol Velado, abriu caminho para os Velados, e a companhia foi devorada. O jogador sobreviveu com a **Marca do Juramento**, uma cicatriz que sangra perto dos Velados e os atrai à noite. Ato I (no protótipo): 5 capítulos com chefes — o Moinho Queimado, o ex-sargento Vorn, a Mãe das Mariposas, o Cavaleiro Oco e o próprio Bispo, que revela ser "só a porta".
+
+Clima de Berserk (mercenário traído, mundo podre, religião corrompida), mas com mundo, nomes e personagens próprios.
+
+## Sistemas
+
+**Classes**: Mercenário (Força/Vigor), Caçador de Bruxas (Agilidade: esquiva e crítico), Herege (Vontade: magia e cura).
+
+**Missões** (como no Tanoth): 3 contratos por vez, cada um com duração, custo de fôlego, ouro, XP e chance de item. Ao terminar o tempo, você enfrenta o inimigo. O fôlego recupera com o tempo.
+
+**Capítulos**: chefes da história, liberados por nível; sempre deixam cair item Raro ou melhor.
+
+**Trabalho**: 1 a 8 horas fora, ouro garantido. Bloqueia missões.
+
+**Treino**: ouro compra atributos, e cada ponto custa mais que o anterior. É o principal destino do ouro.
+
+**Itens**: 7 espaços (arma, elmo, armadura, luvas, botas, amuleto, anel), 5 raridades. Os **Amaldiçoados** são muito fortes, mas tiram pontos de algum atributo.
+
+### Roteiro de combate (o "Tanoth melhorado")
+Toda luta automática segue um roteiro que o jogador monta: uma ação para cada um dos rounds 1 a 6, uma ação padrão para depois disso e **uma regra de emergência** ("se a vida cair abaixo de X%, usar Y", uma vez por luta).
+
+| Ação | Efeito |
+|---|---|
+| Ataque | Dano normal |
+| Golpe Pesado | 170%, quebra a Defesa, mas a Esquiva anula |
+| Defesa Absoluta | Quase anula Ataque e Fúria e revida 50%; o Pesado passa |
+| Esquiva | Anula o Pesado e contra-ataca; 50% contra Ataque; não serve contra Magia |
+| Fogo Negro | Magia: ignora armadura e esquiva; não pode repetir em seguida |
+| Sangue Ritual | Cura; no máximo 2 por luta |
+| Fúria da Marca | 230%, 1 vez por luta, a partir do round 3; você recebe +25% de dano nesse round |
+
+Funciona como pedra-papel-tesoura com números: ler o roteiro do outro e montar a resposta é a parte estratégica.
+
+### PvP offline — Duelos de Sangue
+Você escolhe um oponente e o seu roteiro luta contra o dele. Vencer rouba ouro e dá honra. **Espionar o roteiro** do oponente custa 1 Lágrima, o que gera decisão e uma pequena receita. Enquanto você está offline, outros jogadores podem te **emboscar**: o seu roteiro te defende, e o resultado aparece na Crônica.
+
+### PvP online — Arena ao Vivo
+Os dois jogadores ficam conectados por WebSocket. A cada round (15 s), os dois escolhem **ao mesmo tempo**:
+- onde **atacar**: cabeça (+35%, acerta menos), tronco ou pernas (−20%, deixa o alvo lento);
+- onde **defender**: se o golpe vier na zona defendida, ele é bloqueado e quem bloqueou revida com +30% no round seguinte;
+- se usa um **item**: Poção, Fumaça ou Óleo, até 3 por luta, gastos do inventário de verdade.
+
+Se ninguém entrar na fila em 8 s, entra um bot, marcado como bot. Ele lê os padrões do jogador e defende a zona mais atacada.
+
+## Monetização (Mercado Negro)
+
+Moeda premium: **Lágrimas de Sangue**. Pacotes de R$ 4,90 a R$ 49,90. **No protótipo nada é cobrado**: o botão credita as Lágrimas direto, para teste.
+
+Onde se gasta: acelerar missão ou trabalho, recarregar fôlego, trocar contratos, Baú do Sacrifício (item Raro ou melhor), **Pacto Sombrio** (assinatura de 30 dias: +25% de ouro e XP e espera de duelo pela metade), mochila maior, zerar a espera do duelo, renovar o ferreiro e espionar roteiros.
+
+Princípio: **vender tempo e conveniência, não vitória garantida.** Quem paga avança mais rápido, mas quem não paga continua competitivo no PvP, e isso segura a base de jogadores.
+
+Para a versão real:
+- usar um provedor de pagamento com Pix e cartão (Mercado Pago, Stripe ou Pagar.me) e só creditar após o webhook de confirmação;
+- atenção ao Baú: loot box com dinheiro real está em discussão regulatória no Brasil e em outros países. Mostrar as probabilidades de cada raridade e deixar o item comprável também por ouro reduz esse risco.
+
+## Próximos passos sugeridos
+
+1. Arte: retratos e ícones de itens (hoje são silhuetas em SVG).
+2. Duelos contra **personagens reais** salvos no banco, em vez de oponentes gerados.
+3. Guildas e guerra de guildas (no estilo Tanoth).
+4. Ato II e mais regiões, eventos sazonais e conquistas.
+5. Produção: PostgreSQL, Redis para fila e salas da arena (vários processos), HTTPS via Nginx, gateway de pagamento, painel de administração e anti-trapaça por limite de requisições.
+6. Balanceamento com dados reais. O primeiro ajuste foi feito por simulação: missões com 80–99% de vitória, chefes com 40–90% e classes equilibradas no PvP. Ainda há variação por item.

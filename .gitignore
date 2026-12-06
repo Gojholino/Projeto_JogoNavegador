@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.venv/
+jogo/jogo.db
+.pytest_cache/
