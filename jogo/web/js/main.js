@@ -56,7 +56,7 @@ const CLIQUES = {
   duelo: async (b) => {
     const op = G.est.duelos.oponentes.find((o) => o.id === b.dataset.v);
     const r = await acao('duelo', { id: b.dataset.v });
-    if (r) mostrarLuta(r, `Duelo contra ${op.nome}`, 'duelos');
+    if (r) mostrarLuta(r, `Duelo contra ${op.nome}`, 'duelos', op.classe);
   },
   espionar: async (b) => { if (await acao('espionar', { id: b.dataset.v })) render(); },
   'loja-comprar': async (b) => { if (await acao('loja_comprar', { id: b.dataset.v })) { aviso('Comprado. Está na mochila.'); render(); } },
