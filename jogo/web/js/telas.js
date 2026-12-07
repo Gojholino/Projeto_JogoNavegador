@@ -62,7 +62,7 @@ function telaLogin(modo = 'entrar') {
       await carregarEstado();
       G.tela = 'personagem';
       montar();
-      if (modo === 'criar') { G.apCriacao = true; G.ap = { ...G.est.aparencia }; modalAparencia(); }
+      if (modo === 'criar') { G.apCriacao = true; G.galeria = G.est.aparencia.retrato; modalRetratos(); }
     } catch (err) { aviso(err.message, true); }
   });
 }
@@ -135,7 +135,7 @@ TELAS.personagem = () => {
     <div class="grade">
       <div class="painel">
         <div class="retrato">${retrato(e.classe, e.nome, null, e.aparencia)}</div>
-        <button class="sec peq mt" data-a="aparencia">Mudar aparência</button>
+        <button class="sec peq mt" data-a="retratos">Trocar retrato</button>
         <h2 class="mt" style="color:#fff;margin-bottom:2px">${esc(e.nome)}</h2>
         <p class="fraco">${D.classes[e.classe].nome} · nível ${e.nivel}${d.pacto ? ' · <span class="sangue">Pacto Sombrio</span>' : ''}</p>
         ${barra(e.xp, d.xp_proximo, 'xp', `${fmt(e.xp)} / ${fmt(d.xp_proximo)} XP · ${xpPct}%`)}
@@ -189,41 +189,50 @@ function painelCaminho() {
     ${opcoes ? `<div class="evolucoes">${opcoes}</div>` : prox}</div>`;
 }
 
-// Editor de personagem: G.ap = rascunho, G.apCriacao = true logo depois de criar a conta (grátis).
-function modalAparencia() {
-  const e = G.est, A = G.dados.aparencia, ap = G.ap, fem = ap.sexo === 'f';
-  const chip = (campo, valor, texto) => `<button class="ap-op texto ${ap[campo] === valor ? 'sel' : ''}" data-a="ap-op" data-t="${campo}" data-v="${valor}">${texto}</button>`;
-  const cor = (campo, valor, hex) => `<button class="ap-cor ${ap[campo] === valor ? 'sel' : ''}" style="--c:${hex}" title="${valor}" data-a="ap-op" data-t="${campo}" data-v="${valor}"></button>`;
-  const rosto = (campo, valor, texto) => `<button class="ap-op ap-rosto ${ap[campo] === valor ? 'sel' : ''}" data-a="ap-op" data-t="${campo}" data-v="${valor}" title="${texto}">
-    <div class="mini">${boneco('recruta', { ...ap, [campo]: valor })}</div><span>${texto}</span></button>`;
-  const secao = (titulo, conteudo) => `<div class="ap-secao"><div class="rotulo">${titulo}</div><div class="ap-linha">${conteudo}</div></div>`;
-  const livre = G.apCriacao || e.aparencia_livre;
-  const mudou = JSON.stringify(ap) !== JSON.stringify(e.aparencia);
-  const classes = ['guerreiro', 'arqueiro', 'mago', 'assassino'];
-  const html = `<h2>${G.apCriacao ? 'Crie seu personagem' : 'Aparência'}</h2>
-    <div class="ap-grade">
+// Galeria de retratos (estilo Tanoth). G.galeria = retrato em destaque; G.apCriacao = logo após criar a conta.
+function modalRetratos() {
+  const e = G.est, R = G.dados.retratos, N = G.dados.estagios_retrato, C = G.dados.classes;
+  const meus = Object.keys(R).filter((k) => !R[k].preco || (e.retratos || []).includes(k));
+  const sel = G.galeria in R ? G.galeria : e.aparencia.retrato;
+  const r = R[sel], tenho = meus.includes(sel), atual = sel === e.aparencia.retrato;
+  const cartoes = Object.entries(R).map(([k, x]) => `
+    <button class="ret-cartao ${k === sel ? 'sel' : ''} ${meus.includes(k) ? '' : 'bloq'}" data-a="retrato-ver" data-v="${k}">
+      <div class="mini">${retratoJogador(e.classe, { retrato: k, nivel: e.nivel })}</div>
+      <span>${x.nome}</span>
+      <small>${k === e.aparencia.retrato ? '<b class="ouro">em uso</b>' : meus.includes(k) ? 'seu' : `${x.preco} ${IC.lagrima}`}</small>
+    </button>`).join('');
+  // evolução da pessoa em destaque: recruta + estágios de cada classe
+  const minhaLinha = linhaDaClasse(e.classe);
+  const celula = (classe, est, nivelMin, rotulo) => {
+    const livre = e.nivel >= nivelMin && (classe === 'recruta' || minhaLinha === classe);
+    const motivo = classe !== 'recruta' && minhaLinha !== 'recruta' && minhaLinha !== classe ? 'outra classe' : `nível ${nivelMin}`;
+    return `<div class="ret-est ${livre ? '' : 'bloq'}" title="${rotulo}">
+      <div class="mini">${retratoJogador(classe, { retrato: sel, nivel: nivelMin, estagio: est })}</div>
+      <small>${livre ? rotulo : '🔒 ' + motivo}</small></div>`;
+  };
+  const linhas = ['guerreiro', 'arqueiro', 'mago', 'assassino'].map((c) => `
+    <div class="ret-linha"><span class="rotulo">${C[c].nome}</span>${N.map((n, i) => celula(c, i + 1, n, `${['I', 'II', 'III', 'IV', 'V'][i]} · nv ${n}`)).join('')}</div>`).join('');
+  const acao = tenho
+    ? (atual && !G.apCriacao ? '<span class="fraco pequeno">Este é o seu retrato atual.</span>'
+      : `<button data-a="retrato-usar" data-v="${sel}">${G.apCriacao ? 'Começar a jornada' : 'Usar este retrato'}</button>`)
+    : `<button class="ouro-btn" data-a="retrato-comprar" data-v="${sel}">Comprar por ${r.preco} ${IC.lagrima}</button>
+       <span class="pequeno fraco">Você tem ${e.lagrimas} ${IC.lagrima}</span>`;
+  const html = `<h2>${G.apCriacao ? 'Escolha seu retrato' : 'Retratos'}</h2>
+    <div class="ret-grade">
       <div>
-        <div class="retrato">${boneco(e.classe, ap, e.nome)}</div>
-        <div class="ap-evol">${classes.map((c) => `<div class="mini" title="${G.dados.classes[c].nome}">${boneco(c, ap)}</div>`).join('')}</div>
-        <p class="pequeno fraco" style="margin-top:6px">A roupa e a arma mudam conforme a classe.</p>
+        <div class="retrato">${retratoJogador(e.classe, { retrato: sel, nivel: e.nivel })}</div>
+        <h3 style="margin:10px 0 2px">${r.nome}</h3>
+        <p class="pequeno fraco">${r.preco ? 'Retrato exclusivo do Mercado Negro.' : 'Grátis.'} O retrato muda sozinho quando você escolhe a classe e sobe de nível.</p>
+        <div class="linha mt" style="gap:10px;align-items:center">${acao}</div>
       </div>
-      <div class="ap-opcoes">
-        ${secao('Corpo', Object.entries(A.sexos).map(([k, n]) => chip('sexo', k, n)).join(''))}
-        ${secao('Pele', Object.entries(A.peles).map(([k, h]) => cor('pele', k, h)).join(''))}
-        ${secao('Cabelo', Object.entries(A.cabelos).map(([k, n]) => rosto('cabelo', k, n)).join(''))}
-        ${secao('Cor do cabelo', Object.entries(A.cores_cabelo).map(([k, h]) => cor('cor_cabelo', k, h)).join(''))}
-        ${fem ? '' : secao('Barba', Object.entries(A.barbas).map(([k, n]) => chip('barba', k, n)).join(''))}
-        ${secao('Cicatriz', Object.entries(A.cicatrizes).map(([k, n]) => chip('cicatriz', k, n)).join(''))}
-        ${secao('Olhos', Object.entries(A.olhos).map(([k, h]) => cor('olhos', k, h)).join(''))}
+      <div>
+        <div class="ret-cartoes">${cartoes}</div>
+        <div class="rotulo mt">Evolução de ${r.nome}</div>
+        <div class="ret-evol"><div class="ret-linha"><span class="rotulo">Recruta</span>${celula('recruta', 0, 1, 'nv 1')}</div>${linhas}</div>
       </div>
-    </div>
-    <div class="linha mt" style="gap:10px;align-items:center">
-      <button data-a="ap-ok">${G.apCriacao ? 'Começar a jornada' : 'Salvar aparência'}</button>
-      <button class="sec" data-a="ap-sorte">Aleatório</button>
-      <span class="pequeno fraco">${livre ? 'Grátis agora. Depois, mudar custa ' : 'Mudar custa '}<b class="ouro">${A.custo}</b> ${IC.lagrima}${!livre && !mudou ? ' (nada mudou ainda)' : ''}</span>
     </div>`;
   const aberto = $('#modal .ap-conteudo');
-  if (aberto) aberto.innerHTML = html; // só troca o conteúdo, sem reabrir (evita piscar)
+  if (aberto) aberto.innerHTML = html;
   else { modal(`<div class="ap-conteudo">${html}</div>`); $('#modal').classList.add('largo'); }
 }
 

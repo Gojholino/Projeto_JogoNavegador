@@ -383,3 +383,25 @@ tbody tr:hover td { background: rgba(255, 255, 255, .02); }
 .ap-rosto .mini svg { width: 100%; height: auto; display: block; transform: scale(1.9); transform-origin: 50% 22%; }
 .ap-rosto span { font-size: 11px; margin-top: 3px; }
 @media (max-width: 700px) { .ap-grade { grid-template-columns: 1fr; } .ap-opcoes { max-height: none; } }
+
+/* ---- galeria de retratos ---- */
+.ret-grade { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 18px; align-items: start; }
+.ret-grade .retrato { border-radius: 12px; overflow: hidden; aspect-ratio: 3/4; border: 1px solid var(--linha2); }
+.ret-grade .retrato svg, .ret-grade .retrato img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.ret-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.ret-cartao { padding: 0 0 6px; display: grid; justify-items: center; gap: 2px; background: rgba(0, 0, 0, .3); border: 1px solid var(--linha2); border-radius: 10px; overflow: hidden; box-shadow: none; color: var(--texto); }
+.ret-cartao .mini { width: 100%; height: 96px; }
+.ret-cartao svg, .ret-cartao img, .ret-est svg, .ret-est img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.ret-cartao span { font-size: 11.5px; font-weight: 600; }
+.ret-cartao small { font-size: 10.5px; display: inline-flex; gap: 3px; align-items: center; }
+.ret-cartao small .ic { width: 11px; height: 11px; }
+.ret-cartao.sel { border-color: var(--ouro); box-shadow: 0 0 12px rgba(201, 162, 39, .35); }
+.ret-cartao.bloq .mini { filter: grayscale(.7) brightness(.7); }
+.ret-evol { display: grid; gap: 6px; margin-top: 6px; }
+.ret-linha { display: grid; grid-template-columns: 78px repeat(3, 66px); gap: 6px; align-items: center; }
+.ret-est { display: grid; justify-items: center; gap: 2px; }
+.ret-est .mini { width: 66px; height: 80px; border-radius: 8px; overflow: hidden; border: 1px solid var(--linha2); }
+.ret-est small { font-size: 10px; white-space: nowrap; }
+.ret-est.bloq .mini { filter: grayscale(1) brightness(.45); }
+.ret-est.bloq small { color: var(--fraco, #888); }
+@media (max-width: 700px) { .ret-grade { grid-template-columns: 1fr; } .ret-grade .retrato { max-width: 200px; } }

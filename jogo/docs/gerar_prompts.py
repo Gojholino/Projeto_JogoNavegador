@@ -66,6 +66,22 @@ CLASSES = {
                     "hood and cloth wraps, a blowpipe and darts, a small venomous snake coiled around the forearm, sickly green mist"),
 }
 
+ROUPAS_ESTAGIO = [
+    ("recruta", "a new recruit", "0 (starting)", "a patched quilted gambeson with a rope belt, a rusty short sword, ash smeared on the face"),
+    ("guerreiro-1", "a warrior", "1", "padded gambeson with a mail shirt, a dented iron kettle helmet held under the arm, a plain arming sword and a round wooden shield"),
+    ("guerreiro-2", "a veteran warrior", "2", "mismatched steel breastplate over mail, scarred leather pauldrons, a longsword with a worn grip, a torn grey company cloak"),
+    ("guerreiro-3", "a warrior captain", "3", "a well-kept steel cuirass with simple engraved edges, steel pauldrons, a bastard sword, a grey cloak fastened with a crow brooch, a red officer's sash"),
+    ("arqueiro-1", "an archer", "1", "a quilted jacket and a simple hood, a self bow and a small quiver"),
+    ("arqueiro-2", "a veteran archer", "2", "leather brigandine and bracers, a yew longbow, a quiver of black-fletched arrows, a hunting knife"),
+    ("arqueiro-3", "an archer captain", "3", "fitted dark leather armor with mail at the shoulders, a fine recurve longbow, a crow brooch on the cloak"),
+    ("mago-1", "a hedge mage", "1", "a plain hooded wool robe, a rough walking staff, a small book tied to the belt"),
+    ("mago-2", "a battle mage", "2", "a dark stained robe over a leather vest, an ash-wood staff with a faint ember at the tip, pouches and scrolls"),
+    ("mago-3", "a mage of the company", "3", "a layered dark robe with modest silver trim, a carved staff with a small steady flame, a chained tome at the hip"),
+    ("assassino-1", "a cutthroat", "1", "dark patched clothes, a cloth hood, a single long knife"),
+    ("assassino-2", "a veteran assassin", "2", "a dark leather jerkin, a face scarf, twin daggers on the belt, throwing knives on a strap"),
+    ("assassino-3", "a master assassin", "3", "fitted black leather with a few reinforced plates, hood and half mask, a pair of fine curved daggers"),
+]
+
 INIMIGOS = {
     "saqueador-faminto": "a starving looter in rags with a rusty cleaver, hollow cheeks, wild eyes",
     "lobo-cinzento": "a huge grey wolf, snarling, scarred muzzle, ash on the fur (animal, no human)",
@@ -240,12 +256,33 @@ Este bloco já vem dentro de todos os prompts. Use-o também se quiser criar alg
 
 ---
 
-## 1. Personagem do jogador
+## 1. Retratos do jogador (galeria)
 
-O personagem do jogador é montado **em camadas** (cabelo, barba, cicatriz, roupa da classe…).
-Os prompts e o passo a passo estão em **[PERSONAGEM_CAMADAS.md](PERSONAGEM_CAMADAS.md)**.
+O jogador escolhe uma **pessoa** da galeria. Cada pessoa tem um retrato de **recruta** e **3 estágios** para cada classe (guerreiro, arqueiro, mago, assassino), liberados nos níveis {", ".join(map(str, D.ESTAGIOS_RETRATO))}.
+A evolução é **pé no chão**: de novato a veterano e depois a capitão. Nada de armadura dourada ou mágica, porque o jogo vai crescer com novos estágios depois.
 
+Nomes dos arquivos (pasta `web/img/retratos/`):
+- `<pessoa>-recruta.png`
+- `<pessoa>-<classe>-<estágio>.png`, ex.: `viuva-guerreiro-2.png`
+
+Pessoas cadastradas no jogo: {", ".join(f"`{k}` ({r['nome']}{', premium' if r['preco'] else ''})" for k, r in D.RETRATOS.items())}.
+Falta uma imagem? O jogo usa o estágio anterior, depois o recruta e, por fim, um desenho em vetor parecido com a pessoa. Dá para gerar aos poucos.
+
+**Como gerar:** numa conversa do Gemini, **anexe a imagem original da pessoa** e use o prompt abaixo, trocando a roupa pela linha da tabela.
+Comece pelo recruta e pelo estágio I das 4 classes (5 imagens por pessoa).
+
+```
+Use the attached image as the character reference: keep exactly the same person (face, hairstyle, skin tone, scars, age, build). Keep the same art style, a waist-up portrait in vertical 3:4, centered, facing the viewer, with a dark smoky background.
+Show this person as: CLASSE, stage ESTÁGIO of a grounded, realistic progression (mercenary company in a medieval war; no glowing or magical armor, no gold, nothing legendary).
+Outfit and weapon: ROUPA.
+No text, no frame, no watermark.
+```
+
+| Arquivo | CLASSE | ESTÁGIO | ROUPA |
+|---|---|---|---|
+""" + "".join(f"| `<pessoa>-{arq}.png` | {cl} | {st} | {roupa} |\n" for arq, cl, st, roupa in ROUPAS_ESTAGIO) + """
 """]
+
     L.append("\n---\n\n## 2. Inimigos comuns (`img/inimigos/`)\n\n")
     L.append("Até o nível 100 os inimigos são **humanos e feras** (guerra, mercenários, cavalaria). Só as Terras Veladas têm demônios.\n\n")
     L.append("**Variações:** o arquivo principal é `<nome>.png`. Você pode criar `<nome>-2.png` e `<nome>-3.png`, e o jogo sorteia uma por missão. "

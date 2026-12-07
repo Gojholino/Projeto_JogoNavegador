@@ -193,69 +193,49 @@ def item_inicial():
 VERSAO_ESTADO = 2
 
 
-CAMPOS_APARENCIA = {"pele": "peles", "olhos": "olhos", "cabelo": "cabelos", "cor_cabelo": "cores_cabelo",
-                    "barba": "barbas", "cicatriz": "cicatrizes"}
-APARENCIA_PADRAO = {"sexo": "m", "pele": "oliva", "olhos": "castanho", "cabelo": "curto",
-                    "cor_cabelo": "castanho", "barba": "rala", "cicatriz": "nenhuma"}
-# formato antigo (sexo + rosto 1..3) -> camadas
-ROSTOS_ANTIGOS = {
-    ("m", 1): {"cabelo": "curto", "barba": "rala", "cicatriz": "olho"},
-    ("m", 2): {"cabelo": "preso", "cor_cabelo": "ruivo", "barba": "cheia", "pele": "clara"},
-    ("m", 3): {"cabelo": "coque", "cor_cabelo": "preto", "barba": "nenhuma", "pele": "morena"},
-    ("f", 1): {"cabelo": "longo", "cor_cabelo": "preto", "pele": "clara", "olhos": "cinza", "cicatriz": "bochecha"},
-    ("f", 2): {"cabelo": "coque", "cor_cabelo": "ruivo", "pele": "rosada", "cicatriz": "boca"},
-    ("f", 3): {"cabelo": "tranca", "cor_cabelo": "branco", "pele": "morena", "olhos": "ambar"},
-}
+RETRATO_PADRAO = next(k for k, r in D.RETRATOS.items() if not r["preco"])
 
 
-def validar_aparencia(a=None):
-    a = dict(a or {})
-    if "rosto" in a:  # save antigo
-        a = {**ROSTOS_ANTIGOS.get((a.get("sexo", "m"), int(a.get("rosto") or 1)), {}), "sexo": a.get("sexo", "m")}
-    ap = {k: a.get(k, v) for k, v in APARENCIA_PADRAO.items()}
-    if ap["sexo"] not in D.APARENCIA["sexos"]:
-        raise ErroJogo("Aparência inválida.")
-    if "barba" not in a and ap["sexo"] == "f":
-        ap["barba"] = "nenhuma"
-    for campo, lista in CAMPOS_APARENCIA.items():
-        if ap[campo] not in D.APARENCIA[lista]:
-            raise ErroJogo("Aparência inválida.")
-    if ap["sexo"] == "f" and ap["barba"] != "nenhuma":
-        raise ErroJogo("Aparência inválida.")
-    return ap
+def retratos_liberados(p):
+    return [k for k, r in D.RETRATOS.items() if not r["preco"] or k in p.get("retratos", [])]
 
 
-def aparencia_aleatoria():
-    ap = {"sexo": random.choice(list(D.APARENCIA["sexos"]))}
-    for campo, lista in CAMPOS_APARENCIA.items():
-        ap[campo] = random.choice(list(D.APARENCIA[lista]))
-    if ap["sexo"] == "f":
-        ap["barba"] = "nenhuma"
-    if ap["olhos"] == "carmesim" and random.random() < 0.7:
-        ap["olhos"] = "castanho"
-    return ap
+def escolher_retrato(p, rid):
+    if rid not in D.RETRATOS:
+        raise ErroJogo("Retrato desconhecido.")
+    if rid not in retratos_liberados(p):
+        raise ErroJogo("Esse retrato ainda não é seu.")
+    p["retrato"] = rid
+    return True
 
 
-def mudar_aparencia(p, nova):
-    nova = validar_aparencia(nova)
-    gratis = p.pop("aparencia_livre", False)
-    custo = 0 if gratis or nova == p["aparencia"] else D.APARENCIA["custo"]
-    if p["lagrimas"] < custo:
-        if gratis:
-            p["aparencia_livre"] = True
+def comprar_retrato(p, rid):
+    r = D.RETRATOS.get(rid)
+    if not r:
+        raise ErroJogo("Retrato desconhecido.")
+    if rid in retratos_liberados(p):
+        raise ErroJogo("Você já tem esse retrato.")
+    if p["lagrimas"] < r["preco"]:
         raise ErroJogo("Lágrimas de Sangue insuficientes.")
-    p["lagrimas"] -= custo
-    p["aparencia"] = nova
-    return {"custo": custo}
+    p["lagrimas"] -= r["preco"]
+    p.setdefault("retratos", []).append(rid)
+    p["retrato"] = rid
+    return {"custo": r["preco"]}
 
 
-def novo_jogador(nome, classe=None, aparencia=None):
+def visual(p):
+    """O que o navegador precisa para desenhar o retrato de alguém."""
+    return {"retrato": p.get("retrato") or RETRATO_PADRAO, "nivel": p["nivel"]}
+
+
+def novo_jogador(nome, classe=None, retrato=None):
     c = D.CLASSES["recruta"]
     arma, roupa = item_inicial()
     p = {
         "versao": VERSAO_ESTADO,
         "nome": nome, "classe": "recruta", "despertado": False, "nivel": 1, "xp": 0,
-        "aparencia": validar_aparencia(aparencia), "aparencia_livre": True,
+        "retrato": retrato if retrato in D.RETRATOS and not D.RETRATOS[retrato]["preco"] else RETRATO_PADRAO,
+        "retratos": [],
         "ouro": 120, "lagrimas": 25, "honra": 0,
         "attr": dict(c["base"]),
         "equip": {s: None for s in D.SLOTS},
@@ -316,7 +296,7 @@ def stats_combate(p):
     pas = passivas(classe)
     hp = (30 + a["vig"] * 6 + p["nivel"] * 6) * pas.get("hp", 1)
     return {
-        "nome": p["nome"], "nivel": p["nivel"], "classe": classe, "aparencia": p.get("aparencia"),
+        "nome": p["nome"], "nivel": p["nivel"], "classe": classe, "aparencia": visual(p),
         "max_hp": round(hp), "dano": [round(dmin + a["for"] * 0.6), round(dmax + a["for"] * 0.6)],
         "armadura": armadura, "pas": pas, "acoes": acoes_liberadas(classe, p.get("despertado", False)), **a,
     }
@@ -325,7 +305,11 @@ def stats_combate(p):
 def atualizar(p):
     """Atualizações que dependem do tempo (chamar em toda requisição)."""
     migrar(p)
-    p["aparencia"] = validar_aparencia(p.get("aparencia"))
+    p.pop("aparencia", None)  # formato antigo (rosto/camadas)
+    p.pop("aparencia_livre", None)
+    if p.get("retrato") not in D.RETRATOS:
+        p["retrato"] = RETRATO_PADRAO
+    p.setdefault("retratos", [])
     t = agora()
     passo = minutos(3)  # 1 de fôlego a cada 3 min de jogo
     if p["folego"] >= p["folego_max"]:
@@ -574,7 +558,7 @@ def gerar_oponente(nivel):
         roteiro = [a if not (i < 2 and a == "furia") else "ataque" for i, a in enumerate(roteiro)]
     return {
         "id": novo_id(), "nome": random.choice(D.NOMES_JOGADORES), "nivel": nivel, "classe": classe,
-        "aparencia": aparencia_aleatoria(), "attr": attr, "equip": equip, "roteiro": roteiro,
+        "retrato": random.choice([k for k, r in D.RETRATOS.items() if not r["preco"]] * 3 + list(D.RETRATOS)), "attr": attr, "equip": equip, "roteiro": roteiro,
         "honra": max(0, nivel * 40 + random.randint(-60, 60)), "ouro": random.randint(50, 150) * nivel,
     }
 
@@ -972,10 +956,12 @@ def visao(p):
         if o["id"] not in p["duelos"]["espionados"]:
             o["roteiro"] = None
         o["stats"] = stats_combate(o)
+        o["aparencia"] = visual(o)
         o.pop("equip")
         o.pop("attr")
         ops.append(o)
     v["duelos"]["oponentes"] = ops
+    v["aparencia"] = visual(p)
     v["derivado"] = {
         "stats": stats_combate(p),
         "xp_proximo": xp_para_proximo(p["nivel"]),

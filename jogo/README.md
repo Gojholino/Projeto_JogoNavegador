@@ -66,7 +66,7 @@ Até o Eclipse, todos os inimigos são humanos e feras. O clima lembra Berserk (
 
 Depois do Eclipse, todas as classes ganham a **Fúria da Marca**. Saves antigos são migrados: Mercenário vira Guerreiro, Caçador vira Arqueiro e Herege vira Mago (ou Recruta, abaixo do nível 10). A história recomeça no capítulo 1.
 
-**Criador de personagem**: logo após criar a conta, o jogador monta o visual: corpo, pele, cabelo (8 estilos), cor do cabelo, barba, cicatriz e olhos. A roupa e a arma mudam sozinhas conforme a classe. A primeira edição é grátis; depois custa Lágrimas (cosmético premium). O retrato é montado em camadas (`web/js/boneco.js`), em vetor, e cada camada pode ser trocada por uma pintura em `web/img/camadas/` (veja `docs/PERSONAGEM_CAMADAS.md` e `ferramentas/recortar_camadas.py`). Inimigos podem ter variações `<nome>-2.png` e `<nome>-3.png`, sorteadas por missão.
+**Retratos (estilo Tanoth)**: o jogador escolhe uma pessoa numa galeria. Cada pessoa tem um retrato de recruta e 3 estágios por classe, que liberam nos níveis 10, 30 e 60 (configurável em `ESTAGIOS_RETRATO`, para crescer junto com o jogo). A evolução é realista: de novato a capitão. Alguns retratos são grátis; outros são exclusivos e comprados com Lágrimas (dinheiro real). Imagens: `web/img/retratos/<pessoa>-recruta.png` e `<pessoa>-<classe>-<estágio>.png`; quando falta uma, o jogo usa o estágio anterior e, por fim, um desenho em vetor parecido com a pessoa (`web/js/boneco.js`). Inimigos podem ter variações `<nome>-2.png` e `<nome>-3.png`, sorteadas por missão.
 
 **Arte**: veja `docs/PROMPTS_GEMINI.md` (gerado por `docs/gerar_prompts.py`). Basta colocar as imagens em `web/img/<pasta>/<nome>.png` e reiniciar o servidor. O que não tiver imagem continua com o desenho SVG.
 

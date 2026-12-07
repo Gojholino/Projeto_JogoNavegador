@@ -154,7 +154,7 @@ function arteVar(base, semente = '') {
 let _uid = 0;
 function retrato(classe, nome = '', chaveArte = null, ap = null) {
   // jogadores (e classes) usam o boneco em camadas; inimigos e chefes usam imagem ou silhueta
-  if (!chaveArte && G.dados?.classes?.[classe]) return boneco(classe, ap, nome);
+  if (!chaveArte && G.dados?.classes?.[classe]) return retratoJogador(classe, ap, nome);
   const img = arte(chaveArte || `retratos/${classe}`);
   if (img) return `<img src="${img}" alt="${esc(nome)}" style="width:100%;height:100%;object-fit:cover;display:block">`;
   const u = 'r' + (++_uid);

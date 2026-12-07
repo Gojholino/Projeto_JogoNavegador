@@ -34,10 +34,43 @@ Dark medieval fantasy 2D illustration for a browser RPG. Painterly digital art t
 
 ---
 
-## 1. Personagem do jogador
+## 1. Retratos do jogador (galeria)
 
-O personagem do jogador é montado **em camadas** (cabelo, barba, cicatriz, roupa da classe…).
-Os prompts e o passo a passo estão em **[PERSONAGEM_CAMADAS.md](PERSONAGEM_CAMADAS.md)**.
+O jogador escolhe uma **pessoa** da galeria. Cada pessoa tem um retrato de **recruta** e **3 estágios** para cada classe (guerreiro, arqueiro, mago, assassino), liberados nos níveis 10, 30, 60.
+A evolução é **pé no chão**: de novato a veterano e depois a capitão. Nada de armadura dourada ou mágica, porque o jogo vai crescer com novos estágios depois.
+
+Nomes dos arquivos (pasta `web/img/retratos/`):
+- `<pessoa>-recruta.png`
+- `<pessoa>-<classe>-<estágio>.png`, ex.: `viuva-guerreiro-2.png`
+
+Pessoas cadastradas no jogo: `sobrevivente` (O Sobrevivente), `ruivo` (Barba Rubra), `cinzas` (Filho das Cinzas), `viuva` (A Viúva), `raposa` (Raposa), `geada` (Geada), `lobo` (Lobo Velho, premium), `corvo` (Dama Corvo, premium).
+Falta uma imagem? O jogo usa o estágio anterior, depois o recruta e, por fim, um desenho em vetor parecido com a pessoa. Dá para gerar aos poucos.
+
+**Como gerar:** numa conversa do Gemini, **anexe a imagem original da pessoa** e use o prompt abaixo, trocando a roupa pela linha da tabela.
+Comece pelo recruta e pelo estágio I das 4 classes (5 imagens por pessoa).
+
+```
+Use the attached image as the character reference: keep exactly the same person (face, hairstyle, skin tone, scars, age, build). Keep the same art style, a waist-up portrait in vertical 3:4, centered, facing the viewer, with a dark smoky background.
+Show this person as: CLASSE, stage ESTÁGIO of a grounded, realistic progression (mercenary company in a medieval war; no glowing or magical armor, no gold, nothing legendary).
+Outfit and weapon: ROUPA.
+No text, no frame, no watermark.
+```
+
+| Arquivo | CLASSE | ESTÁGIO | ROUPA |
+|---|---|---|---|
+| `<pessoa>-recruta.png` | a new recruit | 0 (starting) | a patched quilted gambeson with a rope belt, a rusty short sword, ash smeared on the face |
+| `<pessoa>-guerreiro-1.png` | a warrior | 1 | padded gambeson with a mail shirt, a dented iron kettle helmet held under the arm, a plain arming sword and a round wooden shield |
+| `<pessoa>-guerreiro-2.png` | a veteran warrior | 2 | mismatched steel breastplate over mail, scarred leather pauldrons, a longsword with a worn grip, a torn grey company cloak |
+| `<pessoa>-guerreiro-3.png` | a warrior captain | 3 | a well-kept steel cuirass with simple engraved edges, steel pauldrons, a bastard sword, a grey cloak fastened with a crow brooch, a red officer's sash |
+| `<pessoa>-arqueiro-1.png` | an archer | 1 | a quilted jacket and a simple hood, a self bow and a small quiver |
+| `<pessoa>-arqueiro-2.png` | a veteran archer | 2 | leather brigandine and bracers, a yew longbow, a quiver of black-fletched arrows, a hunting knife |
+| `<pessoa>-arqueiro-3.png` | an archer captain | 3 | fitted dark leather armor with mail at the shoulders, a fine recurve longbow, a crow brooch on the cloak |
+| `<pessoa>-mago-1.png` | a hedge mage | 1 | a plain hooded wool robe, a rough walking staff, a small book tied to the belt |
+| `<pessoa>-mago-2.png` | a battle mage | 2 | a dark stained robe over a leather vest, an ash-wood staff with a faint ember at the tip, pouches and scrolls |
+| `<pessoa>-mago-3.png` | a mage of the company | 3 | a layered dark robe with modest silver trim, a carved staff with a small steady flame, a chained tome at the hip |
+| `<pessoa>-assassino-1.png` | a cutthroat | 1 | dark patched clothes, a cloth hood, a single long knife |
+| `<pessoa>-assassino-2.png` | a veteran assassin | 2 | a dark leather jerkin, a face scarf, twin daggers on the belt, throwing knives on a strap |
+| `<pessoa>-assassino-3.png` | a master assassin | 3 | fitted black leather with a few reinforced plates, hood and half mask, a pair of fine curved daggers |
 
 
 ---

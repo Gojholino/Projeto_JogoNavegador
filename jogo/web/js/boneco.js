@@ -208,3 +208,29 @@ function boneco(classe = 'recruta', ap = null, nome = '') {
     <rect y="330" width="300" height="70" fill="url(#${id}-pe)"/>
   </svg>`;
 }
+
+// ---------- retrato do jogador (galeria estilo Tanoth) ----------
+// vis = { retrato, nivel, estagio? }. Procura a imagem do estágio liberado e cai para estágios menores,
+// depois para o recruta e, por fim, para o desenho em vetor parecido com a pessoa.
+function linhaDaClasse(classe) {
+  const C = G.dados?.classes || {};
+  let c = classe;
+  while (C[c] && C[c].pai && C[c].pai !== 'recruta') c = C[c].pai;
+  return C[c] && C[c].pai === 'recruta' ? c : 'recruta';
+}
+function estagioDoNivel(nivel) {
+  return (G.dados?.estagios_retrato || []).filter((n) => nivel >= n).length;
+}
+function retratoJogador(classe, vis, nome = '') {
+  const R = G.dados?.retratos || {};
+  const id = vis && R[vis.retrato] ? vis.retrato : Object.keys(R)[0];
+  const linha = linhaDaClasse(classe);
+  const est = linha === 'recruta' ? 0 : Math.max(1, vis?.estagio ?? estagioDoNivel(vis?.nivel || 1));
+  for (let e = est; e >= 1; e--) {
+    const u = arte(`retratos/${id}-${linha}-${e}`);
+    if (u) return `<img src="${u}" alt="${esc(nome)}" style="width:100%;height:100%;object-fit:cover;display:block">`;
+  }
+  const u = arte(`retratos/${id}-recruta`);
+  if (u && linha === 'recruta') return `<img src="${u}" alt="${esc(nome)}" style="width:100%;height:100%;object-fit:cover;display:block">`;
+  return boneco(classe, R[id]?.ap, nome);
+}

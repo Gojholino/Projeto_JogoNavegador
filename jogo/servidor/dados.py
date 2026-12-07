@@ -347,22 +347,42 @@ PACOTES_LAGRIMAS = [
     {"id": "p800", "qtd": 800, "preco": "R$ 49,90", "tag": "+60%"},
 ]
 
-# Aparência do jogador: personagem montado em camadas (pele, olhos, cabelo, barba, cicatriz).
-# A roupa e a arma vêm da classe. Cada opção pode ganhar uma imagem em web/img/camadas/ (ver docs).
+# Retratos do jogador (estilo Tanoth): o jogador escolhe uma "pessoa" da galeria.
+# Cada pessoa tem imagens por classe e por estágio, que liberam com o nível:
+#   web/img/retratos/<pessoa>-recruta.png
+#   web/img/retratos/<pessoa>-<classe base>-<estágio>.png   (ex.: corvo-guerreiro-2.png)
+# Estágio mostrado = maior estágio liberado pelo nível (só depois de escolher a classe).
+# Para crescer o jogo, acrescente um nível em ESTAGIOS_RETRATO e gere as imagens do novo estágio.
+ESTAGIOS_RETRATO = [10, 30, 60]
+# "ap" = como o desenho em vetor imita a pessoa enquanto a imagem daquele estágio não existe.
+# preco 0 = grátis; > 0 = Lágrimas de Sangue (compra única)
+RETRATOS = {
+    "sobrevivente": {"nome": "O Sobrevivente", "preco": 0,
+                     "ap": {"sexo": "m", "pele": "oliva", "cabelo": "curto", "cor_cabelo": "castanho", "barba": "rala", "cicatriz": "olho"}},
+    "ruivo": {"nome": "Barba Rubra", "preco": 0,
+              "ap": {"sexo": "m", "pele": "clara", "cabelo": "preso", "cor_cabelo": "ruivo", "barba": "cheia", "cicatriz": "nenhuma"}},
+    "cinzas": {"nome": "Filho das Cinzas", "preco": 0,
+               "ap": {"sexo": "m", "pele": "morena", "cabelo": "coque", "cor_cabelo": "preto", "barba": "nenhuma", "cicatriz": "testa"}},
+    "viuva": {"nome": "A Viúva", "preco": 0,
+              "ap": {"sexo": "f", "pele": "clara", "cabelo": "longo", "cor_cabelo": "preto", "barba": "nenhuma", "cicatriz": "bochecha", "olhos": "cinza"}},
+    "raposa": {"nome": "Raposa", "preco": 0,
+               "ap": {"sexo": "f", "pele": "rosada", "cabelo": "coque", "cor_cabelo": "ruivo", "barba": "nenhuma", "cicatriz": "boca"}},
+    "geada": {"nome": "Geada", "preco": 0,
+              "ap": {"sexo": "f", "pele": "morena", "cabelo": "tranca", "cor_cabelo": "branco", "barba": "nenhuma", "olhos": "ambar"}},
+    "lobo": {"nome": "Lobo Velho", "preco": 40,
+             "ap": {"sexo": "m", "pele": "oliva", "cabelo": "selvagem", "cor_cabelo": "grisalho", "barba": "trancada", "cicatriz": "olho", "olhos": "ambar"}},
+    "corvo": {"nome": "Dama Corvo", "preco": 40,
+              "ap": {"sexo": "f", "pele": "cinzenta", "cabelo": "longo", "cor_cabelo": "preto", "barba": "nenhuma", "olhos": "carmesim"}},
+}
+
+# Cores e formas do desenho em vetor (usado enquanto faltam imagens)
 APARENCIA = {
-    "sexos": {"m": "Masculino", "f": "Feminino"},
     "peles": {"clara": "#e6c3a1", "rosada": "#dcae92", "oliva": "#bd8f63", "morena": "#93603f",
               "escura": "#5f3c28", "cinzenta": "#b9b0a6"},
     "olhos": {"castanho": "#6b4226", "azul": "#4f86bf", "verde": "#4f8f4b", "cinza": "#8d979f",
               "ambar": "#d08f2c", "carmesim": "#b3202a"},
-    "cabelos": {"careca": "Careca", "curto": "Curto", "longo": "Longo", "preso": "Rabo de cavalo",
-                "coque": "Coque", "tranca": "Trança", "moicano": "Moicano", "selvagem": "Selvagem"},
     "cores_cabelo": {"preto": "#1d1815", "castanho": "#4b301e", "ruivo": "#8e3b1b", "loiro": "#b8935b",
                      "grisalho": "#7f7b76", "branco": "#ddd8cf"},
-    "barbas": {"nenhuma": "Nenhuma", "rala": "Rala", "bigode": "Bigode", "cheia": "Cheia", "trancada": "Trançada"},
-    "cicatrizes": {"nenhuma": "Nenhuma", "olho": "No olho", "bochecha": "Na bochecha", "testa": "Na testa",
-                   "boca": "Na boca"},
-    "custo": 8,  # Lágrimas para mudar depois da criação (a primeira edição é grátis)
 }
 
 PREMIUM = {

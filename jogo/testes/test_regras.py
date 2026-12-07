@@ -131,23 +131,22 @@ def test_itens_e_premium():
     R.visao(p)
 
 
-def test_aparencia():
-    p = R.novo_jogador("Teste", aparencia={"sexo": "f", "cabelo": "tranca", "olhos": "verde"})
-    assert p["aparencia"]["barba"] == "nenhuma" and p["aparencia"]["cabelo"] == "tranca"
-    lag = p["lagrimas"]
-    assert R.mudar_aparencia(p, {**p["aparencia"], "pele": "escura"})["custo"] == 0  # 1ª edição grátis
-    assert R.mudar_aparencia(p, dict(p["aparencia"]))["custo"] == 0  # nada mudou
-    assert R.mudar_aparencia(p, {**p["aparencia"], "cicatriz": "olho"})["custo"] == D.APARENCIA["custo"]
-    assert p["lagrimas"] == lag - D.APARENCIA["custo"]
-    for ruim in ({"sexo": "x"}, {"cabelo": "nao-existe"}, {"sexo": "f", "barba": "cheia"}, {"olhos": 3}):
-        with pytest.raises(R.ErroJogo):
-            R.validar_aparencia(ruim)
+def test_retratos():
+    p = R.novo_jogador("Teste", retrato="viuva")
+    assert p["retrato"] == "viuva"
+    assert R.novo_jogador("X", retrato="lobo")["retrato"] == R.RETRATO_PADRAO  # premium não vem de graça
+    with pytest.raises(R.ErroJogo):
+        R.escolher_retrato(p, "lobo")
+    p["lagrimas"] = 100
+    assert R.comprar_retrato(p, "lobo")["custo"] == D.RETRATOS["lobo"]["preco"]
+    assert p["retrato"] == "lobo" and p["lagrimas"] == 100 - D.RETRATOS["lobo"]["preco"]
+    with pytest.raises(R.ErroJogo):
+        R.comprar_retrato(p, "lobo")
+    R.escolher_retrato(p, "geada")
+    assert R.visual(p) == {"retrato": "geada", "nivel": p["nivel"]}
     velho = R.novo_jogador("Velho")
-    velho["aparencia"] = {"sexo": "m", "rosto": 2, "estilo": "b"}  # formato antigo
+    velho["aparencia"] = {"sexo": "m", "rosto": 2}
+    del velho["retrato"]
     R.atualizar(velho)
-    assert velho["aparencia"]["barba"] == "cheia" and velho["aparencia"]["cor_cabelo"] == "ruivo"
-    del velho["aparencia"]
-    R.atualizar(velho)
-    assert velho["aparencia"] == R.APARENCIA_PADRAO
-    for _ in range(30):
-        R.validar_aparencia(R.gerar_oponente(5)["aparencia"])
+    assert "aparencia" not in velho and velho["retrato"] == R.RETRATO_PADRAO
+    assert R.gerar_oponente(5)["retrato"] in D.RETRATOS
