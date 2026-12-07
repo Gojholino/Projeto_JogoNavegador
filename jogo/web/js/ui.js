@@ -142,9 +142,37 @@ const EXTRA = {
   elementalista: (luz) => `<path d="M60 120l14 20-10 4 16 24" stroke="${luz}" stroke-width="3" fill="none"/>`,
 };
 
+// Cabelo/barba do desenho reserva (quando ainda não há imagem). Coordenadas relativas ao centro da cabeça.
+const CABECA = { recruta: [150, 157], guerreiro: [150, 151], arqueiro: [150, 159], mago: [150, 160], assassino: [150, 160] };
+const CABELO = {
+  m1: '',
+  m2: '<path d="M-18 12q18 30 36 0v12q-18 26-36 0z"/>',
+  m3: '<path d="M-5 -30l5-18 5 18z"/><path d="M-20 4l-6 10M20 4l6 10" stroke-width="3"/>',
+  f1: '<path d="M-24 -10q-8 44-4 74l11-4q-5-32 0-60zM24 -10q8 44 4 74l-11-4q5-32 0-60z"/>',
+  f2: '<path d="M-9 -38a9 9 0 1 0 18 0a9 9 0 1 0-18 0z"/><path d="M-22 -8q-4 20 0 30l6-2q-2-14 0-26z"/>',
+  f3: '<path d="M18 -8q14 34 2 76l8 3q14-40 0-80z"/><path d="M26 30l6 4M24 46l6 4" stroke-width="2"/>',
+};
+
+// Imagem do jogador: tenta a combinação exata e vai afrouxando até o retrato da classe.
+function chaveJogador(classe, ap) {
+  if (!ap) return `retratos/${classe}`;
+  const s = ap.sexo || 'm', r = ap.rosto || 1, e = ap.estilo || 'a';
+  const tentativas = [`${classe}-${s}${r}${e}`, `${classe}-${s}${r}a`, `${classe}-${s}${r}`, `${classe}-${s}1a`, `${classe}-${s}1`, classe];
+  return 'retratos/' + (tentativas.find((t) => arte('retratos/' + t)) || classe);
+}
+
+// Inimigos podem ter variações: <nome>.png, <nome>-2.png, <nome>-3.png. A escolha é fixa por missão (semente).
+function arteVar(base, semente = '') {
+  const opcoes = [base, base + '-2', base + '-3'].filter((k) => arte(k));
+  if (!opcoes.length) return base;
+  let h = 0;
+  for (const ch of String(semente)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return opcoes[h % opcoes.length];
+}
+
 let _uid = 0;
-function retrato(classe, nome = '', chaveArte = null) {
-  const img = arte(chaveArte || `retratos/${classe}`);
+function retrato(classe, nome = '', chaveArte = null, ap = null) {
+  const img = arte(chaveArte || chaveJogador(classe, ap));
   if (img) return `<img src="${img}" alt="${esc(nome)}" style="width:100%;height:100%;object-fit:cover;display:block">`;
   const u = 'r' + (++_uid);
   const fig = FIGURA[classe] || 'monstro';
@@ -164,7 +192,7 @@ function retrato(classe, nome = '', chaveArte = null) {
     <circle cx="150" cy="118" r="52" fill="#07060a"/>
     <path d="M0 290l40-40 26 18 30-48 22 30 30-36 32 40 30-30 34 34 26-20 30 28v174H0z" fill="#140e13"/>
     <path d="M20 290v-60h10v-10h8v10h8v60zM250 290v-80h8l6-14 6 14h8v80z" fill="#0f0a0e"/>
-    <g fill="#060507" stroke="${luz}" stroke-opacity=".5" stroke-width="1.6" stroke-linejoin="round">${CORPO[fig]}${extra}</g>
+    <g fill="#060507" stroke="${luz}" stroke-opacity=".5" stroke-width="1.6" stroke-linejoin="round">${CORPO[fig]}${extra}${ap && CABECA[fig] ? `<g transform="translate(${CABECA[fig]})">${CABELO[(ap.sexo || 'm') + (ap.rosto || 1)] || ''}</g>` : ''}</g>
     ${olhos}${orbe}
     <rect y="320" width="300" height="80" fill="url(#${u}f)"/>
   </svg>`;

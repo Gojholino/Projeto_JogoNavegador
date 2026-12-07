@@ -193,12 +193,42 @@ def item_inicial():
 VERSAO_ESTADO = 2
 
 
-def novo_jogador(nome, classe=None):
+def validar_aparencia(a=None):
+    a = dict(a or {})
+    ap = {"sexo": a.get("sexo", "m"), "rosto": a.get("rosto", 1), "estilo": a.get("estilo", "a")}
+    try:
+        ap["rosto"] = int(ap["rosto"])
+    except (TypeError, ValueError):
+        raise ErroJogo("Aparência inválida.")
+    if ap["sexo"] not in D.APARENCIA["sexos"] or not 1 <= ap["rosto"] <= D.APARENCIA["rostos"] \
+            or ap["estilo"] not in D.APARENCIA["estilos"]:
+        raise ErroJogo("Aparência inválida.")
+    return ap
+
+
+def aparencia_aleatoria():
+    return {"sexo": random.choice(list(D.APARENCIA["sexos"])), "rosto": random.randint(1, D.APARENCIA["rostos"]),
+            "estilo": random.choice(list(D.APARENCIA["estilos"]))}
+
+
+def mudar_aparencia(p, nova):
+    nova = validar_aparencia(nova)
+    atual = p["aparencia"]
+    custo = D.APARENCIA["custo"] if (nova["sexo"], nova["rosto"]) != (atual["sexo"], atual["rosto"]) else 0
+    if p["lagrimas"] < custo:
+        raise ErroJogo("Lágrimas de Sangue insuficientes.")
+    p["lagrimas"] -= custo
+    p["aparencia"] = nova
+    return {"custo": custo}
+
+
+def novo_jogador(nome, classe=None, aparencia=None):
     c = D.CLASSES["recruta"]
     arma, roupa = item_inicial()
     p = {
         "versao": VERSAO_ESTADO,
         "nome": nome, "classe": "recruta", "despertado": False, "nivel": 1, "xp": 0,
+        "aparencia": validar_aparencia(aparencia),
         "ouro": 120, "lagrimas": 25, "honra": 0,
         "attr": dict(c["base"]),
         "equip": {s: None for s in D.SLOTS},
@@ -259,7 +289,7 @@ def stats_combate(p):
     pas = passivas(classe)
     hp = (30 + a["vig"] * 6 + p["nivel"] * 6) * pas.get("hp", 1)
     return {
-        "nome": p["nome"], "nivel": p["nivel"], "classe": classe,
+        "nome": p["nome"], "nivel": p["nivel"], "classe": classe, "aparencia": p.get("aparencia"),
         "max_hp": round(hp), "dano": [round(dmin + a["for"] * 0.6), round(dmax + a["for"] * 0.6)],
         "armadura": armadura, "pas": pas, "acoes": acoes_liberadas(classe, p.get("despertado", False)), **a,
     }
@@ -268,6 +298,7 @@ def stats_combate(p):
 def atualizar(p):
     """Atualizações que dependem do tempo (chamar em toda requisição)."""
     migrar(p)
+    p.setdefault("aparencia", validar_aparencia())
     t = agora()
     passo = minutos(3)  # 1 de fôlego a cada 3 min de jogo
     if p["folego"] >= p["folego_max"]:
@@ -516,7 +547,7 @@ def gerar_oponente(nivel):
         roteiro = [a if not (i < 2 and a == "furia") else "ataque" for i, a in enumerate(roteiro)]
     return {
         "id": novo_id(), "nome": random.choice(D.NOMES_JOGADORES), "nivel": nivel, "classe": classe,
-        "attr": attr, "equip": equip, "roteiro": roteiro,
+        "aparencia": aparencia_aleatoria(), "attr": attr, "equip": equip, "roteiro": roteiro,
         "honra": max(0, nivel * 40 + random.randint(-60, 60)), "ouro": random.randint(50, 150) * nivel,
     }
 

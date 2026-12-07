@@ -275,7 +275,7 @@ tbody tr:hover td { background: rgba(255, 255, 255, .02); }
 .aviso { background: rgba(26, 20, 24, .95); backdrop-filter: blur(10px); border: 1px solid var(--linha2); border-left: 3px solid var(--ouro); padding: 13px 16px; border-radius: 12px; box-shadow: var(--sombra); animation: entra .25s; }
 .aviso.erro { border-left-color: var(--sangue-vivo); }
 #modal { position: fixed; inset: 0; background: rgba(0, 0, 0, .7); backdrop-filter: blur(6px); display: grid; place-items: center; z-index: 50; padding: 16px; animation: surge .25s; }
-#modal .painel { max-width: 580px; width: 100%; max-height: 90vh; overflow: auto; }
+#modal .painel { max-width: 620px; width: 100%; max-height: 90vh; overflow: auto; }
 
 /* ---------- login ---------- */
 .tela-login { position: relative; min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 480px); align-items: center; gap: 30px; padding: 30px max(4vw, 18px); overflow: hidden; }
@@ -346,3 +346,23 @@ tbody tr:hover td { background: rgba(255, 255, 255, .02); }
 .dano-flutuante.veneno { color: #b8ff3d; font-size: 20px; }
 .mini img, .cena img, .banner img.arte { width: 100%; height: 100%; object-fit: cover; display: block; }
 @media (max-width: 700px) { .classes.classes4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---- aparência ---- */
+.opcao-chip { cursor: pointer; }
+.opcao-chip input { position: absolute; opacity: 0; }
+.opcao-chip span { display: inline-block; padding: 7px 14px; border: 1px solid var(--linha2); border-radius: 999px; font-size: 13px; }
+.opcao-chip input:checked + span { border-color: var(--ouro); color: var(--ouro2); background: rgba(201, 162, 39, .1); }
+.ap-rostos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ap-rostos label { cursor: pointer; border: 1px solid var(--linha2); border-radius: 10px; overflow: hidden; position: relative; }
+.ap-rostos input { position: absolute; opacity: 0; }
+.ap-rostos label:has(input:checked) { border-color: var(--ouro); box-shadow: 0 0 12px rgba(201, 162, 39, .3); }
+.ap-rostos .mini, .ap-ops .mini { height: 86px; }
+.ap-rostos svg, .ap-ops svg, .ap-rostos img, .ap-ops img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.ap-grade { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 18px; align-items: start; }
+.ap-grade .retrato { border-radius: 12px; overflow: hidden; aspect-ratio: 3/4; }
+.ap-grade .retrato svg, .ap-grade .retrato img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.ap-ops { display: grid; grid-template-columns: repeat(3, 72px); gap: 8px; }
+.ap-op { padding: 0; background: rgba(0, 0, 0, .3); border: 1px solid var(--linha2); border-radius: 10px; overflow: hidden; box-shadow: none; }
+.ap-op.texto { padding: 7px 14px; border-radius: 999px; color: var(--texto); }
+.ap-op.sel { border-color: var(--ouro); box-shadow: 0 0 12px rgba(201, 162, 39, .35); color: var(--ouro2); }
+@media (max-width: 700px) { .ap-grade { grid-template-columns: 1fr; } .ap-grade .retrato { max-width: 180px; } }

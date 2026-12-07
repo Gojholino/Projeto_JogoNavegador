@@ -99,10 +99,10 @@ TELAS.arena = () => {
   return `<h1>Arena · Round ${AR.round}</h1>
   <div class="painel">
     <div class="arena-topo">
-      <div class="lutador" id="ar-eu"><div class="mini">${retrato(G.est.classe, eu.nome)}</div>
+      <div class="lutador" id="ar-eu"><div class="mini">${retrato(G.est.classe, eu.nome, null, G.est.aparencia)}</div>
         <div><h3>${esc(eu.nome)} <span class="fraco pequeno">nv ${eu.nivel}</span></h3>${barra(eu.hp, eu.max_hp, 'grossa')}<div class="pequeno">${estado(eu)}&nbsp;</div></div></div>
       <div class="cronometro" data-prazo="1"></div>
-      <div class="lutador dir" id="ar-op"><div class="mini">${retrato(op.classe || 'monstro', op.nome)}</div>
+      <div class="lutador dir" id="ar-op"><div class="mini">${retrato(op.classe || 'monstro', op.nome, null, op.aparencia)}</div>
         <div><h3>${esc(op.nome)}${op.bot ? ' <span class="fraco pequeno">(bot)</span>' : ''} <span class="fraco pequeno">nv ${op.nivel}</span></h3>${barra(op.hp, op.max_hp, 'grossa')}<div class="pequeno">${estado(op)}&nbsp;</div></div></div>
     </div>
     <div class="grade g2 mt">

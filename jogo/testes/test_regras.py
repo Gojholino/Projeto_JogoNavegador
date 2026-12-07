@@ -129,3 +129,20 @@ def test_itens_e_premium():
     assert p["mochila"][0]["raridade"] in ("raro", "epico", "amaldicoado")
     R.equipar(p, p["mochila"][0]["id"])
     R.visao(p)
+
+
+def test_aparencia():
+    p = R.novo_jogador("Teste", aparencia={"sexo": "f", "rosto": 2})
+    assert p["aparencia"] == {"sexo": "f", "rosto": 2, "estilo": "a"}
+    lag = p["lagrimas"]
+    assert R.mudar_aparencia(p, {"sexo": "f", "rosto": 2, "estilo": "b"})["custo"] == 0
+    assert R.mudar_aparencia(p, {"sexo": "m", "rosto": 3, "estilo": "b"})["custo"] == D.APARENCIA["custo"]
+    assert p["lagrimas"] == lag - D.APARENCIA["custo"]
+    for ruim in ({"sexo": "x"}, {"rosto": 9}, {"estilo": "z"}, {"rosto": "abc"}):
+        with pytest.raises(R.ErroJogo):
+            R.validar_aparencia(ruim)
+    velho = R.novo_jogador("Velho")
+    del velho["aparencia"]
+    R.atualizar(velho)
+    assert velho["aparencia"]["sexo"] == "m"
+    assert R.gerar_oponente(5)["aparencia"]["sexo"] in ("m", "f")

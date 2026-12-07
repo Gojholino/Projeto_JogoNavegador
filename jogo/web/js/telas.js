@@ -46,15 +46,29 @@ function telaLogin(modo = 'entrar') {
         <input name="usuario" placeholder="Usuário" autocomplete="username" required>
         <input name="senha" type="password" placeholder="Senha (mín. 6)" autocomplete="${modo === 'entrar' ? 'current-password' : 'new-password'}" required>
         ${modo === 'criar' ? `<input name="nome" placeholder="Nome do personagem" required maxlength="20">
+          <div class="rotulo">Aparência (dá para trocar depois)</div>
+          <div class="linha" id="ap-sexo">${Object.entries(d.aparencia.sexos).map(([k, n], i) => `<label class="opcao-chip"><input type="radio" name="sexo" value="${k}" ${i ? '' : 'checked'}><span>${n}</span></label>`).join('')}</div>
+          <div class="ap-rostos" id="ap-rostos"></div>
           <div class="rotulo">Todos começam como Recruta. No nível ${N.classe} você escolhe uma classe, no ${N.especializacao} uma especialização:</div>
           <div class="classes classes4">${classes}</div>` : ''}
         <button type="submit">${modo === 'entrar' ? 'Entrar no jogo' : 'Jurar vingança'}</button>
       </form>
     </div>
   </div>`;
+  const rostos = () => {
+    const el = $('#ap-rostos');
+    if (!el) return;
+    const sexo = $('input[name=sexo]:checked').value, atual = +($('input[name=rosto]:checked')?.value || 1);
+    el.innerHTML = Array.from({ length: d.aparencia.rostos }, (_, i) => i + 1).map((r) => `
+      <label><input type="radio" name="rosto" value="${r}" ${r === atual ? 'checked' : ''}>
+        <div class="mini">${retrato('recruta', 'Rosto ' + r, null, { sexo, rosto: r, estilo: 'a' })}</div></label>`).join('');
+  };
+  rostos();
+  $('#ap-sexo')?.addEventListener('change', rostos);
   $('#f-login').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
+    if (f.rosto) f.rosto = +f.rosto;
     try {
       const r = await API.req('POST', modo === 'entrar' ? '/api/entrar' : '/api/registrar', f);
       API.token = r.token;
@@ -80,7 +94,7 @@ function renderTopo() {
   const e = G.est, d = e.derivado;
   $('#topo').innerHTML = `
     <div class="logo">${LOGO}<span>${G.dados.nome}</span></div>
-    <div class="recurso perfil" title="Nível e experiência"><span class="avatar">${retrato(e.classe, e.nome)}</span><b>${esc(e.nome)}</b> nv ${e.nivel}
+    <div class="recurso perfil" title="Nível e experiência"><span class="avatar">${retrato(e.classe, e.nome, null, e.aparencia)}</span><b>${esc(e.nome)}</b> nv ${e.nivel}
       <div style="width:70px">${barra(e.xp, d.xp_proximo, 'xp', '')}</div></div>
     <div class="recurso" title="Fôlego: gasto em missões, recupera com o tempo">${IC.folego}<b>${e.folego}</b>/${e.folego_max}</div>
     <div class="recurso" title="Ouro">${IC.ouro}<b>${fmt(e.ouro)}</b></div>
@@ -134,7 +148,8 @@ TELAS.personagem = () => {
   <div class="grade g-pers">
     <div class="grade">
       <div class="painel">
-        <div class="retrato">${retrato(e.classe, e.nome)}</div>
+        <div class="retrato">${retrato(e.classe, e.nome, null, e.aparencia)}</div>
+        <button class="sec peq mt" data-a="aparencia">Mudar aparência</button>
         <h2 class="mt" style="color:#fff;margin-bottom:2px">${esc(e.nome)}</h2>
         <p class="fraco">${D.classes[e.classe].nome} · nível ${e.nivel}${d.pacto ? ' · <span class="sangue">Pacto Sombrio</span>' : ''}</p>
         ${barra(e.xp, d.xp_proximo, 'xp', `${fmt(e.xp)} / ${fmt(d.xp_proximo)} XP · ${xpPct}%`)}
@@ -175,7 +190,7 @@ function painelCaminho() {
     const bonus = Object.entries(c.bonus).map(([k, v]) => `+${v} ${NOME_ATR[k]}`).join(' · ');
     const acoes = c.acoes.map((a) => G.dados.acoes[a].nome).join(', ');
     return `<div class="evolucao ${ok ? 'pronta' : ''}">
-      <div class="mini">${retrato(id, c.nome)}</div>
+      <div class="mini">${retrato(id, c.nome, null, e.aparencia)}</div>
       <div><b>${c.nome}</b><div class="pequeno fraco">${c.desc}</div>
         <div class="pequeno mt" style="margin-top:6px">${bonus}${acoes ? ` · libera <span class="ouro">${acoes}</span>` : ''}</div>
         <button class="peq mt" data-a="evoluir" data-v="${id}" ${ok ? '' : 'disabled'}>${ok ? `Tornar-se ${c.nome}` : `Nível ${c.nivel}`}</button></div>
@@ -186,6 +201,29 @@ function painelCaminho() {
     : `<p class="pequeno fraco">Caminho completo por agora. No nível ${N.eclipse}, a história leva ao Eclipse… e ao que vem depois.</p>`;
   return `<div class="painel"><div class="linha entre"><h3>Caminho</h3><span class="pequeno">${etapas}</span></div>
     ${opcoes ? `<div class="evolucoes">${opcoes}</div>` : prox}</div>`;
+}
+
+function modalAparencia() {
+  const e = G.est, A = G.dados.aparencia, ap = G.ap;
+  const opcao = (tipo, valor, conteudo, extraCls = '') => `<button class="ap-op ${ap[tipo] === valor ? 'sel' : ''} ${extraCls}" data-a="ap-op" data-t="${tipo}" data-v="${valor}">${conteudo}</button>`;
+  const mini = (alt) => `<div class="mini">${retrato(e.classe, '', null, { ...ap, ...alt })}</div>`;
+  const pago = ap.sexo !== e.aparencia.sexo || ap.rosto !== e.aparencia.rosto;
+  const html = `<h2>Aparência</h2>
+    <div class="ap-grade">
+      <div class="retrato">${retrato(e.classe, e.nome, null, ap)}</div>
+      <div>
+        <div class="rotulo">Sexo</div><div class="linha">${Object.entries(A.sexos).map(([k, n]) => opcao('sexo', k, n, 'texto')).join('')}</div>
+        <div class="rotulo mt">Rosto e cabelo <span class="fraco">(acompanha você em todas as classes)</span></div>
+        <div class="ap-ops">${Array.from({ length: A.rostos }, (_, i) => i + 1).map((r) => opcao('rosto', r, mini({ rosto: r }))).join('')}</div>
+        <div class="rotulo mt">Estilo de roupa e arma <span class="fraco">(grátis)</span></div>
+        <div class="ap-ops">${Object.keys(A.estilos).map((k) => opcao('estilo', k, mini({ estilo: k }))).join('')}</div>
+      </div>
+    </div>
+    <p class="pequeno fraco mt">${pago ? `Trocar sexo ou rosto custa <b class="ouro">${A.custo}</b> ${IC.lagrima} (Espelho do Barbeiro).` : 'Trocar só o estilo é grátis.'}</p>
+    <button data-a="ap-ok">Salvar aparência</button>`;
+  const aberto = $('#modal .ap-conteudo');
+  if (aberto) aberto.innerHTML = html; // só troca o conteúdo, sem reabrir (evita piscar)
+  else modal(`<div class="ap-conteudo">${html}</div>`);
 }
 
 // ------------------------------------------------------------ missões
@@ -227,7 +265,7 @@ TELAS.missoes = () => {
     corpo = `<div class="grade g3">${e.ofertas.map((o) => `
       <div class="painel hover">
         <div class="lutador" style="grid-template-columns:64px minmax(0,1fr)">
-          <div class="mini" style="width:64px;height:84px">${retrato('monstro', o.inimigo, `inimigos/${slug(o.inimigo)}`)}</div>
+          <div class="mini" style="width:64px;height:84px">${retrato('monstro', o.inimigo, arteVar(`inimigos/${slug(o.inimigo)}`, o.id))}</div>
           <div><h3 style="margin:0">${esc(o.inimigo)}</h3><span class="fraco pequeno">nível ${o.nivel_inimigo}</span></div>
         </div>
         <p class="pequeno mt">${esc(o.texto)}</p>
@@ -306,7 +344,7 @@ TELAS.duelos = () => {
   const cards = e.duelos.oponentes.map((o) => `
     <div class="painel hover">
       <div class="lutador" style="grid-template-columns:64px minmax(0,1fr)">
-        <div class="mini" style="width:64px;height:84px">${retrato(o.classe, o.nome)}</div>
+        <div class="mini" style="width:64px;height:84px">${retrato(o.classe, o.nome, null, o.aparencia)}</div>
         <div><h3 style="margin:0;color:#fff">${esc(o.nome)}</h3>
           <div class="fraco pequeno">${G.dados.classes[o.classe].nome} · nv ${o.nivel}</div>
           <div class="pequeno">${IC.honra} ${fmt(o.honra)} honra</div></div>
@@ -401,10 +439,10 @@ TELAS.luta = () => {
   return `<h1>${esc(L.titulo)}</h1>
   <div class="painel">
     <div class="arena-topo">
-      <div class="lutador" id="lut-a"><div class="mini">${retrato(G.est.classe, l.a.nome)}</div>
+      <div class="lutador" id="lut-a"><div class="mini">${retrato(G.est.classe, l.a.nome, null, G.est.aparencia)}</div>
         <div><h3>${esc(l.a.nome)} <span class="fraco pequeno">nv ${l.a.nivel}</span></h3>${barra(l.a.max_hp, l.a.max_hp, 'grossa')}</div></div>
       <div class="vs">VS</div>
-      <div class="lutador dir" id="lut-b"><div class="mini">${retrato(L.classeB || 'monstro', l.b.nome, L.chaveB)}</div>
+      <div class="lutador dir" id="lut-b"><div class="mini">${retrato(L.classeB || 'monstro', l.b.nome, L.chaveB, L.apB)}</div>
         <div><h3>${esc(l.b.nome)} <span class="fraco pequeno">nv ${l.b.nivel}</span></h3>${barra(l.b.max_hp, l.b.max_hp, 'grossa')}</div></div>
     </div>
     <div class="log mt" id="log-luta"></div>
@@ -485,8 +523,8 @@ function fimLuta() {
     </div>`;
 }
 
-function mostrarLuta(res, titulo, voltar, classeB = 'monstro', chaveB = null) {
-  G.luta = { res, titulo, voltar, classeB, chaveB };
+function mostrarLuta(res, titulo, voltar, classeB = 'monstro', chaveB = null, apB = null) {
+  G.luta = { res, titulo, voltar, classeB, chaveB, apB };
   G.tela = 'luta';
   render();
 }

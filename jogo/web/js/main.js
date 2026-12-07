@@ -31,6 +31,12 @@ const CLIQUES = {
       <button data-a="evoluir-ok" data-v="${b.dataset.v}">Confirmar</button>`);
   },
   'evoluir-ok': async (b) => { fecharModal(); if (await acao('evoluir', { classe: b.dataset.v })) { aviso('Novo caminho escolhido.'); render(); } },
+  aparencia: () => { G.ap = { ...G.est.aparencia }; modalAparencia(); },
+  'ap-op': (b) => { G.ap[b.dataset.t] = b.dataset.t === 'rosto' ? +b.dataset.v : b.dataset.v; modalAparencia(); },
+  'ap-ok': async () => {
+    const r = await acao('aparencia', { aparencia: G.ap });
+    if (r) { fecharModal(); aviso(r.custo ? `Aparência trocada (−${r.custo} Lágrimas).` : 'Aparência atualizada.'); render(); }
+  },
   treinar: async (b) => { if (await acao('treinar', { atributo: b.dataset.v })) render(); },
   equipar: async (b) => { if (await acao('equipar', { id: b.dataset.v })) render(); },
   desequipar: async (b) => { if (await acao('desequipar', { slot: b.dataset.v })) render(); },
@@ -38,9 +44,9 @@ const CLIQUES = {
   'missao-iniciar': async (b) => { if (await acao('missao_iniciar', { id: b.dataset.v })) render(); },
   'missao-cancelar': async () => { if (await acao('missao_cancelar')) render(); },
   'missao-concluir': async () => {
-    const inimigo = G.est.missao?.inimigo || '';
+    const m = G.est.missao || {};
     const r = await acao('missao_concluir');
-    if (r) mostrarLuta(r, 'Contrato', 'missoes', 'monstro', `inimigos/${slug(inimigo)}`);
+    if (r) mostrarLuta(r, 'Contrato', 'missoes', 'monstro', arteVar(`inimigos/${slug(m.inimigo || '')}`, m.id));
   },
   capitulo: async () => {
     const r = await acao('capitulo');
@@ -63,7 +69,7 @@ const CLIQUES = {
   duelo: async (b) => {
     const op = G.est.duelos.oponentes.find((o) => o.id === b.dataset.v);
     const r = await acao('duelo', { id: b.dataset.v });
-    if (r) mostrarLuta(r, `Duelo contra ${op.nome}`, 'duelos', op.classe);
+    if (r) mostrarLuta(r, `Duelo contra ${op.nome}`, 'duelos', op.classe, null, op.aparencia);
   },
   espionar: async (b) => { if (await acao('espionar', { id: b.dataset.v })) render(); },
   'loja-comprar': async (b) => { if (await acao('loja_comprar', { id: b.dataset.v })) { aviso('Comprado. Está na mochila.'); render(); } },

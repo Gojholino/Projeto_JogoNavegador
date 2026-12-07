@@ -41,6 +41,8 @@ class Registro(BaseModel):
     senha: str
     nome: str
     classe: str = "recruta"
+    sexo: str = "m"
+    rosto: int = 1
 
 
 class Login(BaseModel):
@@ -58,7 +60,7 @@ def registrar(r: Registro):
         raise R.ErroJogo("Senha: mínimo 6 caracteres.")
     if not 2 <= len(nome) <= 20:
         raise R.ErroJogo("Nome do personagem: 2 a 20 caracteres.")
-    conta_id = db.criar_conta(usuario, r.senha, R.novo_jogador(nome, r.classe))
+    conta_id = db.criar_conta(usuario, r.senha, R.novo_jogador(nome, r.classe, {"sexo": r.sexo, "rosto": r.rosto}))
     if not conta_id:
         raise R.ErroJogo("Esse usuário já existe.")
     return {"token": db.criar_sessao(conta_id)}
@@ -89,7 +91,7 @@ def dados():
         "atributos": D.ATRIBUTOS, "raridades": D.RARIDADES, "slots": {k: v["nome"] for k, v in D.SLOTS.items()},
         "consumiveis": D.CONSUMIVEIS, "trabalhos": D.TRABALHOS, "capitulos": D.CAPITULOS,
         "premium": D.PREMIUM, "pacotes": D.PACOTES_LAGRIMAS, "zonas": {k: v["nome"] for k, v in ZONAS.items()},
-        "escala": R.ESCALA,
+        "escala": R.ESCALA, "aparencia": D.APARENCIA,
         "niveis": {"classe": D.NIVEL_CLASSE, "especializacao": D.NIVEL_ESPECIALIZACAO, "eclipse": D.NIVEL_ECLIPSE},
         "regioes": [{"id": r["id"], "nome": r["nome"], "nivel": r["nivel"], "tema": r["tema"]} for r in D.REGIOES],
         "artes": artes_disponiveis(),
@@ -130,6 +132,7 @@ ACOES = {
     "trabalho_cancelar": lambda p, a: R.cancelar_trabalho(p),
     "treinar": lambda p, a: R.treinar(p, a["atributo"]),
     "evoluir": lambda p, a: R.evoluir(p, a["classe"]),
+    "aparencia": lambda p, a: R.mudar_aparencia(p, a["aparencia"]),
     "equipar": lambda p, a: R.equipar(p, a["id"]),
     "desequipar": lambda p, a: R.desequipar(p, a["slot"]),
     "vender": lambda p, a: R.vender(p, a["id"]),
@@ -161,7 +164,8 @@ def acao(nome: str, corpo: dict, authorization: str = Header(None)):
 
 @app.get("/api/ranking")
 def ranking():
-    linhas = [{"nome": p["nome"], "nivel": p["nivel"], "classe": p["classe"], "honra": p["honra"], "npc": False}
+    linhas = [{"nome": p["nome"], "nivel": p["nivel"], "classe": p["classe"], "honra": p["honra"], "npc": False,
+               "aparencia": p.get("aparencia")}
               for _, p in db.todos_estados()]
     if len(linhas) < 15:  # protótipo: completa a tabela com NPCs fixos
         for i, nome in enumerate(D.NOMES_JOGADORES[:15 - len(linhas)]):

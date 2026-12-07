@@ -347,6 +347,15 @@ PACOTES_LAGRIMAS = [
     {"id": "p800", "qtd": 800, "preco": "R$ 49,90", "tag": "+60%"},
 ]
 
+# Aparência do jogador: cada combinação vira um retrato em web/img/retratos/<classe>-<sexo><rosto><estilo>.png
+# (ex.: guerreiro-f2b.png). Sexo e rosto acompanham o personagem em todas as classes; o estilo troca roupa/arma.
+APARENCIA = {
+    "sexos": {"m": "Masculino", "f": "Feminino"},
+    "rostos": 3,
+    "estilos": {"a": "Estilo A", "b": "Estilo B"},
+    "custo": 8,  # Lágrimas para trocar sexo/rosto depois de criado (estilo é grátis)
+}
+
 PREMIUM = {
     "folego": {"nome": "Recarregar Fôlego", "desc": "Fôlego cheio na hora.", "custo": 5},
     "ofertas": {"nome": "Novos Contratos", "desc": "Troca as 3 missões oferecidas.", "custo": 2},

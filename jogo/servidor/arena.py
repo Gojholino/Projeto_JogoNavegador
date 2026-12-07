@@ -150,6 +150,7 @@ class Sala:
                    "lento": eu.lento},
             "oponente": {"nome": outro.st["nome"], "nivel": outro.st["nivel"], "hp": max(0, outro.hp),
                          "max_hp": outro.st["max_hp"], "bot": outro.bot, "classe": outro.st.get("classe"),
+                         "aparencia": outro.st.get("aparencia"),
                          "contra": outro.contra, "lento": outro.lento},
         }
 
