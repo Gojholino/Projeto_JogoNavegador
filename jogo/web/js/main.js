@@ -31,11 +31,26 @@ const CLIQUES = {
       <button data-a="evoluir-ok" data-v="${b.dataset.v}">Confirmar</button>`);
   },
   'evoluir-ok': async (b) => { fecharModal(); if (await acao('evoluir', { classe: b.dataset.v })) { aviso('Novo caminho escolhido.'); render(); } },
-  aparencia: () => { G.ap = { ...G.est.aparencia }; modalAparencia(); },
-  'ap-op': (b) => { G.ap[b.dataset.t] = b.dataset.t === 'rosto' ? +b.dataset.v : b.dataset.v; modalAparencia(); },
+  aparencia: () => { G.apCriacao = false; G.ap = { ...G.est.aparencia }; modalAparencia(); },
+  'ap-op': (b) => {
+    G.ap[b.dataset.t] = b.dataset.v;
+    if (b.dataset.t === 'sexo') G.ap.barba = b.dataset.v === 'f' ? 'nenhuma' : (G.ap.barba === 'nenhuma' ? 'rala' : G.ap.barba);
+    modalAparencia();
+  },
+  'ap-sorte': () => {
+    const A = G.dados.aparencia, sorteia = (o) => { const k = Object.keys(o); return k[Math.floor(Math.random() * k.length)]; };
+    const sexo = G.ap.sexo;
+    G.ap = { sexo, pele: sorteia(A.peles), olhos: sorteia(A.olhos), cabelo: sorteia(A.cabelos), cor_cabelo: sorteia(A.cores_cabelo),
+      barba: sexo === 'f' ? 'nenhuma' : sorteia(A.barbas), cicatriz: sorteia(A.cicatrizes) };
+    modalAparencia();
+  },
   'ap-ok': async () => {
+    const criacao = G.apCriacao;
     const r = await acao('aparencia', { aparencia: G.ap });
-    if (r) { fecharModal(); aviso(r.custo ? `Aparência trocada (−${r.custo} Lágrimas).` : 'Aparência atualizada.'); render(); }
+    if (!r) return;
+    fecharModal(); G.apCriacao = false; render();
+    if (criacao) modal(`<h2>Prólogo</h2><div class="historia">${esc(G.dados.prologo)}</div>`);
+    else aviso(r.custo ? `Aparência trocada (−${r.custo} Lágrimas).` : 'Aparência salva.');
   },
   treinar: async (b) => { if (await acao('treinar', { atributo: b.dataset.v })) render(); },
   equipar: async (b) => { if (await acao('equipar', { id: b.dataset.v })) render(); },

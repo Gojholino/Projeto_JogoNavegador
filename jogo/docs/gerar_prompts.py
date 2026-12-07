@@ -220,7 +220,7 @@ Este arquivo é gerado por `docs/gerar_prompts.py`. Para mudar um prompt, edite 
 
 | Tipo | Pasta | Proporção | Tamanho sugerido |
 |---|---|---|---|
-| Personagem do jogador | `retratos/` | 3:4 vertical | 768×1024 |
+| Personagem do jogador | ver PERSONAGEM_CAMADAS.md | 3:4 vertical | 768×1024 |
 | Inimigo comum | `inimigos/` | 3:4 vertical | 768×1024 |
 | Chefe de capítulo | `chefes/` | 3:4 vertical | 768×1024 |
 | Cenário / banner | `cenas/` | 16:9 | 1920×1080 |
@@ -240,66 +240,12 @@ Este bloco já vem dentro de todos os prompts. Use-o também se quiser criar alg
 
 ---
 
-## 1. Personagem do jogador (`img/retratos/`)
+## 1. Personagem do jogador
 
-### Como funciona a personalização
-
-O jogador escolhe três coisas: **sexo** (M/F), **rosto e cabelo** (3 opções por sexo) e **estilo** (A/B: troca a roupa e a arma dentro da classe).
-Sexo e rosto ficam iguais em todas as classes: é a mesma pessoa evoluindo de Recruta até a especialização. O estilo é grátis de trocar. Trocar sexo ou rosto custa {A["custo"]} Lágrimas.
-
-Nome do arquivo: **`<classe>-<sexo><rosto><estilo>.png`**. Exemplo: `guerreiro-f2b.png` é um Guerreiro, feminino, rosto 2, estilo B.
-
-**Não precisa fazer tudo de uma vez.** Quando falta uma combinação, o jogo usa a mais próxima nesta ordem:
-`guerreiro-f2b` → `guerreiro-f2a` → `guerreiro-f1a` → `guerreiro` → desenho SVG.
-
-Ordem sugerida, da mais importante para a menos importante:
-1. `<classe>-m1a` e `<classe>-f1a` para as 13 classes (26 imagens). Com isso, todo mundo já tem arte.
-2. Rostos 2 e 3 no estilo A (52 imagens).
-3. Estilo B de tudo (78 imagens). Esta é a parte mais fácil, porque é só **editar** a imagem do estilo A.
-
-### Como manter a mesma pessoa em todas as classes
-
-1. **Crie as 6 pessoas como Recruta primeiro** (`recruta-m1a` … `recruta-f3a`, prompts abaixo). Repita até gostar de cada rosto.
-2. Para cada classe, **anexe o recruta daquela pessoa** e use o prompt da classe. Ele já começa com *"Use the attached image as the character reference…"*.
-3. Para o estilo B, **anexe a imagem do estilo A** e use o prompt de edição, que pede para trocar só a roupa e a arma.
-4. Se o rosto mudar demais, diga: *"keep exactly the same face, hairstyle and skin tone as the reference"*.
-
-### As 6 pessoas
-
-| Código | Descrição | No desenho reserva |
-|---|---|---|
-| m1 | {PESSOAS['m1']} | sem detalhe |
-| m2 | {PESSOAS['m2']} | barba |
-| m3 | {PESSOAS['m3']} | coque no alto |
-| f1 | {PESSOAS['f1']} | cabelo longo |
-| f2 | {PESSOAS['f2']} | coque |
-| f3 | {PESSOAS['f3']} | trança |
-
-### 1a. Recrutas (as 6 pessoas-base, sem imagem de referência)
+O personagem do jogador é montado **em camadas** (cabelo, barba, cicatriz, roupa da classe…).
+Os prompts e o passo a passo estão em **[PERSONAGEM_CAMADAS.md](PERSONAGEM_CAMADAS.md)**.
 
 """]
-    for p, desc in PESSOAS.items():
-        L.append(bloco(f"retratos/recruta-{p}a.png", RET, f"{desc}, as a ragged mercenary recruit and survivor of a burned village, wearing {CLASSES['recruta'][0]}"))
-    L.append("""
-### 1b. Classes, estilo A (anexe o recruta da mesma pessoa)
-
-Troque `<PESSOA>` pelo código (m1…f3) no nome do arquivo. O prompt é o mesmo para as 6 pessoas, porque o rosto vem da imagem anexada.
-
-""")
-    for k, (a, b) in CLASSES.items():
-        if k == "recruta":
-            continue
-        c = D.CLASSES[k]
-        L.append(f"#### {c['nome']} (nível {c['nivel']})\n\n")
-        L.append(f"**`retratos/{k}-<PESSOA>a.png`**\n```\nUse the attached image as the character reference: keep exactly the same person (face, hairstyle, skin tone, scars), now evolved into a {c['nome']}.\n\n{ESTILO}\n\n{RET}\nOutfit and weapon: {a}.\n```\n")
-    L.append("""
-### 1c. Estilo B (anexe a imagem do estilo A da mesma classe e pessoa)
-
-""")
-    for k, (a, b) in CLASSES.items():
-        c = D.CLASSES[k]
-        L.append(f"**`retratos/{k}-<PESSOA>b.png`** ({c['nome']})\n```\nEdit the attached image. Keep the same person, face, hairstyle, pose, framing, lighting and art style. Change ONLY the outfit and the weapon to: {b}. No text.\n```\n")
-
     L.append("\n---\n\n## 2. Inimigos comuns (`img/inimigos/`)\n\n")
     L.append("Até o nível 100 os inimigos são **humanos e feras** (guerra, mercenários, cavalaria). Só as Terras Veladas têm demônios.\n\n")
     L.append("**Variações:** o arquivo principal é `<nome>.png`. Você pode criar `<nome>-2.png` e `<nome>-3.png`, e o jogo sorteia uma por missão. "

@@ -366,3 +366,20 @@ tbody tr:hover td { background: rgba(255, 255, 255, .02); }
 .ap-op.texto { padding: 7px 14px; border-radius: 999px; color: var(--texto); }
 .ap-op.sel { border-color: var(--ouro); box-shadow: 0 0 12px rgba(201, 162, 39, .35); color: var(--ouro2); }
 @media (max-width: 700px) { .ap-grade { grid-template-columns: 1fr; } .ap-grade .retrato { max-width: 180px; } }
+
+/* ---- editor de personagem ---- */
+#modal.largo .painel { max-width: 900px; }
+.ap-grade { grid-template-columns: 240px minmax(0, 1fr); }
+.ap-evol { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+.ap-evol .mini { height: 74px; border-radius: 8px; overflow: hidden; border: 1px solid var(--linha2); }
+.ap-evol svg { width: 100%; height: 100%; display: block; }
+.ap-opcoes { display: grid; gap: 12px; max-height: 62vh; overflow: auto; padding-right: 4px; }
+.ap-secao .rotulo { margin-bottom: 6px; }
+.ap-linha { display: flex; flex-wrap: wrap; gap: 7px; }
+.ap-cor { width: 32px; height: 32px; padding: 0; border-radius: 50%; background: var(--c); border: 2px solid rgba(255, 255, 255, .15); box-shadow: none; }
+.ap-cor.sel { border-color: var(--ouro2); box-shadow: 0 0 0 3px rgba(201, 162, 39, .35); }
+.ap-rosto { width: 74px; display: grid; justify-items: center; padding: 0 0 4px; }
+.ap-rosto .mini { width: 100%; height: 70px; overflow: hidden; }
+.ap-rosto .mini svg { width: 100%; height: auto; display: block; transform: scale(1.9); transform-origin: 50% 22%; }
+.ap-rosto span { font-size: 11px; margin-top: 3px; }
+@media (max-width: 700px) { .ap-grade { grid-template-columns: 1fr; } .ap-opcoes { max-height: none; } }

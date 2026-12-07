@@ -132,17 +132,22 @@ def test_itens_e_premium():
 
 
 def test_aparencia():
-    p = R.novo_jogador("Teste", aparencia={"sexo": "f", "rosto": 2})
-    assert p["aparencia"] == {"sexo": "f", "rosto": 2, "estilo": "a"}
+    p = R.novo_jogador("Teste", aparencia={"sexo": "f", "cabelo": "tranca", "olhos": "verde"})
+    assert p["aparencia"]["barba"] == "nenhuma" and p["aparencia"]["cabelo"] == "tranca"
     lag = p["lagrimas"]
-    assert R.mudar_aparencia(p, {"sexo": "f", "rosto": 2, "estilo": "b"})["custo"] == 0
-    assert R.mudar_aparencia(p, {"sexo": "m", "rosto": 3, "estilo": "b"})["custo"] == D.APARENCIA["custo"]
+    assert R.mudar_aparencia(p, {**p["aparencia"], "pele": "escura"})["custo"] == 0  # 1ª edição grátis
+    assert R.mudar_aparencia(p, dict(p["aparencia"]))["custo"] == 0  # nada mudou
+    assert R.mudar_aparencia(p, {**p["aparencia"], "cicatriz": "olho"})["custo"] == D.APARENCIA["custo"]
     assert p["lagrimas"] == lag - D.APARENCIA["custo"]
-    for ruim in ({"sexo": "x"}, {"rosto": 9}, {"estilo": "z"}, {"rosto": "abc"}):
+    for ruim in ({"sexo": "x"}, {"cabelo": "nao-existe"}, {"sexo": "f", "barba": "cheia"}, {"olhos": 3}):
         with pytest.raises(R.ErroJogo):
             R.validar_aparencia(ruim)
     velho = R.novo_jogador("Velho")
+    velho["aparencia"] = {"sexo": "m", "rosto": 2, "estilo": "b"}  # formato antigo
+    R.atualizar(velho)
+    assert velho["aparencia"]["barba"] == "cheia" and velho["aparencia"]["cor_cabelo"] == "ruivo"
     del velho["aparencia"]
     R.atualizar(velho)
-    assert velho["aparencia"]["sexo"] == "m"
-    assert R.gerar_oponente(5)["aparencia"]["sexo"] in ("m", "f")
+    assert velho["aparencia"] == R.APARENCIA_PADRAO
+    for _ in range(30):
+        R.validar_aparencia(R.gerar_oponente(5)["aparencia"])

@@ -193,29 +193,56 @@ def item_inicial():
 VERSAO_ESTADO = 2
 
 
+CAMPOS_APARENCIA = {"pele": "peles", "olhos": "olhos", "cabelo": "cabelos", "cor_cabelo": "cores_cabelo",
+                    "barba": "barbas", "cicatriz": "cicatrizes"}
+APARENCIA_PADRAO = {"sexo": "m", "pele": "oliva", "olhos": "castanho", "cabelo": "curto",
+                    "cor_cabelo": "castanho", "barba": "rala", "cicatriz": "nenhuma"}
+# formato antigo (sexo + rosto 1..3) -> camadas
+ROSTOS_ANTIGOS = {
+    ("m", 1): {"cabelo": "curto", "barba": "rala", "cicatriz": "olho"},
+    ("m", 2): {"cabelo": "preso", "cor_cabelo": "ruivo", "barba": "cheia", "pele": "clara"},
+    ("m", 3): {"cabelo": "coque", "cor_cabelo": "preto", "barba": "nenhuma", "pele": "morena"},
+    ("f", 1): {"cabelo": "longo", "cor_cabelo": "preto", "pele": "clara", "olhos": "cinza", "cicatriz": "bochecha"},
+    ("f", 2): {"cabelo": "coque", "cor_cabelo": "ruivo", "pele": "rosada", "cicatriz": "boca"},
+    ("f", 3): {"cabelo": "tranca", "cor_cabelo": "branco", "pele": "morena", "olhos": "ambar"},
+}
+
+
 def validar_aparencia(a=None):
     a = dict(a or {})
-    ap = {"sexo": a.get("sexo", "m"), "rosto": a.get("rosto", 1), "estilo": a.get("estilo", "a")}
-    try:
-        ap["rosto"] = int(ap["rosto"])
-    except (TypeError, ValueError):
+    if "rosto" in a:  # save antigo
+        a = {**ROSTOS_ANTIGOS.get((a.get("sexo", "m"), int(a.get("rosto") or 1)), {}), "sexo": a.get("sexo", "m")}
+    ap = {k: a.get(k, v) for k, v in APARENCIA_PADRAO.items()}
+    if ap["sexo"] not in D.APARENCIA["sexos"]:
         raise ErroJogo("Aparência inválida.")
-    if ap["sexo"] not in D.APARENCIA["sexos"] or not 1 <= ap["rosto"] <= D.APARENCIA["rostos"] \
-            or ap["estilo"] not in D.APARENCIA["estilos"]:
+    if "barba" not in a and ap["sexo"] == "f":
+        ap["barba"] = "nenhuma"
+    for campo, lista in CAMPOS_APARENCIA.items():
+        if ap[campo] not in D.APARENCIA[lista]:
+            raise ErroJogo("Aparência inválida.")
+    if ap["sexo"] == "f" and ap["barba"] != "nenhuma":
         raise ErroJogo("Aparência inválida.")
     return ap
 
 
 def aparencia_aleatoria():
-    return {"sexo": random.choice(list(D.APARENCIA["sexos"])), "rosto": random.randint(1, D.APARENCIA["rostos"]),
-            "estilo": random.choice(list(D.APARENCIA["estilos"]))}
+    ap = {"sexo": random.choice(list(D.APARENCIA["sexos"]))}
+    for campo, lista in CAMPOS_APARENCIA.items():
+        ap[campo] = random.choice(list(D.APARENCIA[lista]))
+    if ap["sexo"] == "f":
+        ap["barba"] = "nenhuma"
+    if ap["olhos"] == "carmesim" and random.random() < 0.7:
+        ap["olhos"] = "castanho"
+    return ap
 
 
 def mudar_aparencia(p, nova):
     nova = validar_aparencia(nova)
-    atual = p["aparencia"]
-    custo = D.APARENCIA["custo"] if (nova["sexo"], nova["rosto"]) != (atual["sexo"], atual["rosto"]) else 0
+    gratis = p.pop("aparencia_livre", False)
+    custo = 0 if gratis or nova == p["aparencia"] else D.APARENCIA["custo"]
     if p["lagrimas"] < custo:
+        if gratis:
+            p["aparencia_livre"] = True
         raise ErroJogo("Lágrimas de Sangue insuficientes.")
     p["lagrimas"] -= custo
     p["aparencia"] = nova
@@ -228,7 +255,7 @@ def novo_jogador(nome, classe=None, aparencia=None):
     p = {
         "versao": VERSAO_ESTADO,
         "nome": nome, "classe": "recruta", "despertado": False, "nivel": 1, "xp": 0,
-        "aparencia": validar_aparencia(aparencia),
+        "aparencia": validar_aparencia(aparencia), "aparencia_livre": True,
         "ouro": 120, "lagrimas": 25, "honra": 0,
         "attr": dict(c["base"]),
         "equip": {s: None for s in D.SLOTS},
@@ -298,7 +325,7 @@ def stats_combate(p):
 def atualizar(p):
     """Atualizações que dependem do tempo (chamar em toda requisição)."""
     migrar(p)
-    p.setdefault("aparencia", validar_aparencia())
+    p["aparencia"] = validar_aparencia(p.get("aparencia"))
     t = agora()
     passo = minutos(3)  # 1 de fôlego a cada 3 min de jogo
     if p["folego"] >= p["folego_max"]:

@@ -347,13 +347,22 @@ PACOTES_LAGRIMAS = [
     {"id": "p800", "qtd": 800, "preco": "R$ 49,90", "tag": "+60%"},
 ]
 
-# Aparência do jogador: cada combinação vira um retrato em web/img/retratos/<classe>-<sexo><rosto><estilo>.png
-# (ex.: guerreiro-f2b.png). Sexo e rosto acompanham o personagem em todas as classes; o estilo troca roupa/arma.
+# Aparência do jogador: personagem montado em camadas (pele, olhos, cabelo, barba, cicatriz).
+# A roupa e a arma vêm da classe. Cada opção pode ganhar uma imagem em web/img/camadas/ (ver docs).
 APARENCIA = {
     "sexos": {"m": "Masculino", "f": "Feminino"},
-    "rostos": 3,
-    "estilos": {"a": "Estilo A", "b": "Estilo B"},
-    "custo": 8,  # Lágrimas para trocar sexo/rosto depois de criado (estilo é grátis)
+    "peles": {"clara": "#e6c3a1", "rosada": "#dcae92", "oliva": "#bd8f63", "morena": "#93603f",
+              "escura": "#5f3c28", "cinzenta": "#b9b0a6"},
+    "olhos": {"castanho": "#6b4226", "azul": "#4f86bf", "verde": "#4f8f4b", "cinza": "#8d979f",
+              "ambar": "#d08f2c", "carmesim": "#b3202a"},
+    "cabelos": {"careca": "Careca", "curto": "Curto", "longo": "Longo", "preso": "Rabo de cavalo",
+                "coque": "Coque", "tranca": "Trança", "moicano": "Moicano", "selvagem": "Selvagem"},
+    "cores_cabelo": {"preto": "#1d1815", "castanho": "#4b301e", "ruivo": "#8e3b1b", "loiro": "#b8935b",
+                     "grisalho": "#7f7b76", "branco": "#ddd8cf"},
+    "barbas": {"nenhuma": "Nenhuma", "rala": "Rala", "bigode": "Bigode", "cheia": "Cheia", "trancada": "Trançada"},
+    "cicatrizes": {"nenhuma": "Nenhuma", "olho": "No olho", "bochecha": "Na bochecha", "testa": "Na testa",
+                   "boca": "Na boca"},
+    "custo": 8,  # Lágrimas para mudar depois da criação (a primeira edição é grátis)
 }
 
 PREMIUM = {

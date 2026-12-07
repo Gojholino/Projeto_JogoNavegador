@@ -46,29 +46,15 @@ function telaLogin(modo = 'entrar') {
         <input name="usuario" placeholder="Usuário" autocomplete="username" required>
         <input name="senha" type="password" placeholder="Senha (mín. 6)" autocomplete="${modo === 'entrar' ? 'current-password' : 'new-password'}" required>
         ${modo === 'criar' ? `<input name="nome" placeholder="Nome do personagem" required maxlength="20">
-          <div class="rotulo">Aparência (dá para trocar depois)</div>
-          <div class="linha" id="ap-sexo">${Object.entries(d.aparencia.sexos).map(([k, n], i) => `<label class="opcao-chip"><input type="radio" name="sexo" value="${k}" ${i ? '' : 'checked'}><span>${n}</span></label>`).join('')}</div>
-          <div class="ap-rostos" id="ap-rostos"></div>
           <div class="rotulo">Todos começam como Recruta. No nível ${N.classe} você escolhe uma classe, no ${N.especializacao} uma especialização:</div>
           <div class="classes classes4">${classes}</div>` : ''}
         <button type="submit">${modo === 'entrar' ? 'Entrar no jogo' : 'Jurar vingança'}</button>
       </form>
     </div>
   </div>`;
-  const rostos = () => {
-    const el = $('#ap-rostos');
-    if (!el) return;
-    const sexo = $('input[name=sexo]:checked').value, atual = +($('input[name=rosto]:checked')?.value || 1);
-    el.innerHTML = Array.from({ length: d.aparencia.rostos }, (_, i) => i + 1).map((r) => `
-      <label><input type="radio" name="rosto" value="${r}" ${r === atual ? 'checked' : ''}>
-        <div class="mini">${retrato('recruta', 'Rosto ' + r, null, { sexo, rosto: r, estilo: 'a' })}</div></label>`).join('');
-  };
-  rostos();
-  $('#ap-sexo')?.addEventListener('change', rostos);
   $('#f-login').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
-    if (f.rosto) f.rosto = +f.rosto;
     try {
       const r = await API.req('POST', modo === 'entrar' ? '/api/entrar' : '/api/registrar', f);
       API.token = r.token;
@@ -76,7 +62,7 @@ function telaLogin(modo = 'entrar') {
       await carregarEstado();
       G.tela = 'personagem';
       montar();
-      if (modo === 'criar') modal(`<h2>Prólogo</h2><div class="historia">${esc(d.prologo)}</div>`);
+      if (modo === 'criar') { G.apCriacao = true; G.ap = { ...G.est.aparencia }; modalAparencia(); }
     } catch (err) { aviso(err.message, true); }
   });
 }
@@ -203,27 +189,42 @@ function painelCaminho() {
     ${opcoes ? `<div class="evolucoes">${opcoes}</div>` : prox}</div>`;
 }
 
+// Editor de personagem: G.ap = rascunho, G.apCriacao = true logo depois de criar a conta (grátis).
 function modalAparencia() {
-  const e = G.est, A = G.dados.aparencia, ap = G.ap;
-  const opcao = (tipo, valor, conteudo, extraCls = '') => `<button class="ap-op ${ap[tipo] === valor ? 'sel' : ''} ${extraCls}" data-a="ap-op" data-t="${tipo}" data-v="${valor}">${conteudo}</button>`;
-  const mini = (alt) => `<div class="mini">${retrato(e.classe, '', null, { ...ap, ...alt })}</div>`;
-  const pago = ap.sexo !== e.aparencia.sexo || ap.rosto !== e.aparencia.rosto;
-  const html = `<h2>Aparência</h2>
+  const e = G.est, A = G.dados.aparencia, ap = G.ap, fem = ap.sexo === 'f';
+  const chip = (campo, valor, texto) => `<button class="ap-op texto ${ap[campo] === valor ? 'sel' : ''}" data-a="ap-op" data-t="${campo}" data-v="${valor}">${texto}</button>`;
+  const cor = (campo, valor, hex) => `<button class="ap-cor ${ap[campo] === valor ? 'sel' : ''}" style="--c:${hex}" title="${valor}" data-a="ap-op" data-t="${campo}" data-v="${valor}"></button>`;
+  const rosto = (campo, valor, texto) => `<button class="ap-op ap-rosto ${ap[campo] === valor ? 'sel' : ''}" data-a="ap-op" data-t="${campo}" data-v="${valor}" title="${texto}">
+    <div class="mini">${boneco('recruta', { ...ap, [campo]: valor })}</div><span>${texto}</span></button>`;
+  const secao = (titulo, conteudo) => `<div class="ap-secao"><div class="rotulo">${titulo}</div><div class="ap-linha">${conteudo}</div></div>`;
+  const livre = G.apCriacao || e.aparencia_livre;
+  const mudou = JSON.stringify(ap) !== JSON.stringify(e.aparencia);
+  const classes = ['guerreiro', 'arqueiro', 'mago', 'assassino'];
+  const html = `<h2>${G.apCriacao ? 'Crie seu personagem' : 'Aparência'}</h2>
     <div class="ap-grade">
-      <div class="retrato">${retrato(e.classe, e.nome, null, ap)}</div>
       <div>
-        <div class="rotulo">Sexo</div><div class="linha">${Object.entries(A.sexos).map(([k, n]) => opcao('sexo', k, n, 'texto')).join('')}</div>
-        <div class="rotulo mt">Rosto e cabelo <span class="fraco">(acompanha você em todas as classes)</span></div>
-        <div class="ap-ops">${Array.from({ length: A.rostos }, (_, i) => i + 1).map((r) => opcao('rosto', r, mini({ rosto: r }))).join('')}</div>
-        <div class="rotulo mt">Estilo de roupa e arma <span class="fraco">(grátis)</span></div>
-        <div class="ap-ops">${Object.keys(A.estilos).map((k) => opcao('estilo', k, mini({ estilo: k }))).join('')}</div>
+        <div class="retrato">${boneco(e.classe, ap, e.nome)}</div>
+        <div class="ap-evol">${classes.map((c) => `<div class="mini" title="${G.dados.classes[c].nome}">${boneco(c, ap)}</div>`).join('')}</div>
+        <p class="pequeno fraco" style="margin-top:6px">A roupa e a arma mudam conforme a classe.</p>
+      </div>
+      <div class="ap-opcoes">
+        ${secao('Corpo', Object.entries(A.sexos).map(([k, n]) => chip('sexo', k, n)).join(''))}
+        ${secao('Pele', Object.entries(A.peles).map(([k, h]) => cor('pele', k, h)).join(''))}
+        ${secao('Cabelo', Object.entries(A.cabelos).map(([k, n]) => rosto('cabelo', k, n)).join(''))}
+        ${secao('Cor do cabelo', Object.entries(A.cores_cabelo).map(([k, h]) => cor('cor_cabelo', k, h)).join(''))}
+        ${fem ? '' : secao('Barba', Object.entries(A.barbas).map(([k, n]) => chip('barba', k, n)).join(''))}
+        ${secao('Cicatriz', Object.entries(A.cicatrizes).map(([k, n]) => chip('cicatriz', k, n)).join(''))}
+        ${secao('Olhos', Object.entries(A.olhos).map(([k, h]) => cor('olhos', k, h)).join(''))}
       </div>
     </div>
-    <p class="pequeno fraco mt">${pago ? `Trocar sexo ou rosto custa <b class="ouro">${A.custo}</b> ${IC.lagrima} (Espelho do Barbeiro).` : 'Trocar só o estilo é grátis.'}</p>
-    <button data-a="ap-ok">Salvar aparência</button>`;
+    <div class="linha mt" style="gap:10px;align-items:center">
+      <button data-a="ap-ok">${G.apCriacao ? 'Começar a jornada' : 'Salvar aparência'}</button>
+      <button class="sec" data-a="ap-sorte">Aleatório</button>
+      <span class="pequeno fraco">${livre ? 'Grátis agora. Depois, mudar custa ' : 'Mudar custa '}<b class="ouro">${A.custo}</b> ${IC.lagrima}${!livre && !mudou ? ' (nada mudou ainda)' : ''}</span>
+    </div>`;
   const aberto = $('#modal .ap-conteudo');
   if (aberto) aberto.innerHTML = html; // só troca o conteúdo, sem reabrir (evita piscar)
-  else modal(`<div class="ap-conteudo">${html}</div>`);
+  else { modal(`<div class="ap-conteudo">${html}</div>`); $('#modal').classList.add('largo'); }
 }
 
 // ------------------------------------------------------------ missões

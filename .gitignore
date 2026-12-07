@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 jogo/jogo.db
 .pytest_cache/
+jogo/arte_bruta/previa/

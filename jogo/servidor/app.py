@@ -41,8 +41,7 @@ class Registro(BaseModel):
     senha: str
     nome: str
     classe: str = "recruta"
-    sexo: str = "m"
-    rosto: int = 1
+    aparencia: dict = {}
 
 
 class Login(BaseModel):
@@ -60,7 +59,7 @@ def registrar(r: Registro):
         raise R.ErroJogo("Senha: mínimo 6 caracteres.")
     if not 2 <= len(nome) <= 20:
         raise R.ErroJogo("Nome do personagem: 2 a 20 caracteres.")
-    conta_id = db.criar_conta(usuario, r.senha, R.novo_jogador(nome, r.classe, {"sexo": r.sexo, "rosto": r.rosto}))
+    conta_id = db.criar_conta(usuario, r.senha, R.novo_jogador(nome, r.classe, r.aparencia))
     if not conta_id:
         raise R.ErroJogo("Esse usuário já existe.")
     return {"token": db.criar_sessao(conta_id)}
