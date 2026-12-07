@@ -20,6 +20,15 @@ WEB = os.path.join(os.path.dirname(__file__), "..", "web")
 app = FastAPI(title=D.NOME_JOGO)
 
 
+@app.middleware("http")
+async def sem_cache_velho(request, call_next):
+    """Faz o navegador sempre conferir se o site mudou (evita ficar preso numa versão antiga)."""
+    resposta = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        resposta.headers["Cache-Control"] = "no-cache"
+    return resposta
+
+
 @app.exception_handler(R.ErroJogo)
 async def erro_jogo(_, exc):
     return JSONResponse({"erro": str(exc)}, status_code=400)
