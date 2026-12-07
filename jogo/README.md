@@ -42,13 +42,31 @@ jogo/
 
 ## História
 
-A Companhia do Corvo Cinzento sitiava Valmora quando veio a **Noite Sem Aurora**: o Bispo Serafim, da Igreja do Sol Velado, abriu caminho para os Velados, e a companhia foi devorada. O jogador sobreviveu com a **Marca do Juramento**, uma cicatriz que sangra perto dos Velados e os atrai à noite. Ato I (no protótipo): 5 capítulos com chefes — o Moinho Queimado, o ex-sargento Vorn, a Mãe das Mariposas, o Cavaleiro Oco e o próprio Bispo, que revela ser "só a porta".
+Uma saga lenta, como uma guerra medieval de verdade: os demônios só aparecem depois do nível 100.
 
-Clima de Berserk (mercenário traído, mundo podre, religião corrompida), mas com mundo, nomes e personagens próprios.
+- **Prólogo**: Valmora é queimada por saqueadores. O sobrevivente entra para a **Companhia do Corvo Cinzento**, de Lothar Vane.
+- **Ato I — Sangue e Ferro** (nv 1–25): chefes de bando, um castelão sitiado, cavaleiros de barões e o senhor da guerra Ulfrik.
+- **Ato II — A Coroa Dividida** (nv 30–60): torneio em Aurélia, a ponte de Hart, o cerco de Corvo-Alto e a Ordem do Lírio Negro.
+- **Ato III — Cinzas do Trono** (nv 70–90): intriga na corte, o Inquisidor Malec e a traição de Vorn.
+- **O Eclipse** (nv 100): a quest "A Noite Sem Aurora". O céu se fecha, a companhia é sacrificada e o jogador ganha a **Marca do Juramento**. Isso libera a Fúria da Marca e as **Terras Veladas**, onde os inimigos são demônios.
+- **Ato IV** (nv 110+): a caça aos Velados começa. O primeiro alvo é o Bispo Serafim, na Catedral Afundada.
+
+Até o Eclipse, todos os inimigos são humanos e feras. O clima lembra Berserk (mercenário, guerra, religião corrompida), mas o mundo, os nomes e os personagens são próprios.
 
 ## Sistemas
 
-**Classes**: Mercenário (Força/Vigor), Caçador de Bruxas (Agilidade: esquiva e crítico), Herege (Vontade: magia e cura).
+**Classes (evolução)**: todo mundo começa como **Recruta**. No nível 10 escolhe a classe e no nível 30 a especialização. Cada passo dá atributos, libera uma ação no roteiro e soma passivas.
+
+| Nível 10 | Nível 30 | Ação liberada |
+|---|---|---|
+| Guerreiro | Bárbaro (Fúria mais forte) · Paladino (Cura, tanque) | Fúria |
+| Arqueiro | Patrulheiro (esquiva, Cura) · Atirador de Elite (Disparo e crítico) | Disparo |
+| Mago | Elementalista (dano mágico) · Necromante (dreno de vida, Cura) | Bola de Fogo |
+| Assassino | Lâmina Sombria (crítico ×2) · Envenenador (veneno por 3 rounds) | Golpe Furtivo |
+
+Depois do Eclipse, todas as classes ganham a **Fúria da Marca**. Saves antigos são migrados: Mercenário vira Guerreiro, Caçador vira Arqueiro e Herege vira Mago (ou Recruta, abaixo do nível 10). A história recomeça no capítulo 1.
+
+**Arte**: veja `docs/PROMPTS_GEMINI.md`. Basta colocar as imagens em `web/img/<pasta>/<nome>.png` e reiniciar o servidor. O que não tiver imagem continua com o desenho SVG.
 
 **Missões** (como no Tanoth): 3 contratos por vez, cada um com duração, custo de fôlego, ouro, XP e chance de item. Ao terminar o tempo, você enfrenta o inimigo. O fôlego recupera com o tempo.
 
@@ -100,7 +118,7 @@ Para a versão real:
 
 ## Próximos passos sugeridos
 
-1. Arte: retratos e ícones de itens (hoje são silhuetas em SVG).
+1. Arte: gerar as imagens com os prompts de `docs/PROMPTS_GEMINI.md`.
 2. Duelos contra **personagens reais** salvos no banco, em vez de oponentes gerados.
 3. Guildas e guerra de guildas (no estilo Tanoth).
 4. Ato II e mais regiões, eventos sazonais e conquistas.

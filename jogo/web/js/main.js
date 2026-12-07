@@ -25,6 +25,12 @@ const CLIQUES = {
   sair: () => sair(),
   'fechar-modal': () => fecharModal(),
   ir: (b) => { G.tela = b.dataset.v; if (b.dataset.v === 'ranking') G.ranking = null; clearInterval(G.animLuta); render(); window.scrollTo(0, 0); },
+  evoluir: (b) => {
+    const c = G.dados.classes[b.dataset.v];
+    modal(`<h2>Tornar-se ${c.nome}?</h2><p>${c.desc}</p><p class="fraco pequeno">A escolha é definitiva. Seu roteiro será trocado pelo sugerido da classe (dá para editar depois).</p>
+      <button data-a="evoluir-ok" data-v="${b.dataset.v}">Confirmar</button>`);
+  },
+  'evoluir-ok': async (b) => { fecharModal(); if (await acao('evoluir', { classe: b.dataset.v })) { aviso('Novo caminho escolhido.'); render(); } },
   treinar: async (b) => { if (await acao('treinar', { atributo: b.dataset.v })) render(); },
   equipar: async (b) => { if (await acao('equipar', { id: b.dataset.v })) render(); },
   desequipar: async (b) => { if (await acao('desequipar', { slot: b.dataset.v })) render(); },
@@ -32,12 +38,13 @@ const CLIQUES = {
   'missao-iniciar': async (b) => { if (await acao('missao_iniciar', { id: b.dataset.v })) render(); },
   'missao-cancelar': async () => { if (await acao('missao_cancelar')) render(); },
   'missao-concluir': async () => {
+    const inimigo = G.est.missao?.inimigo || '';
     const r = await acao('missao_concluir');
-    if (r) mostrarLuta(r, 'Contrato', 'missoes');
+    if (r) mostrarLuta(r, 'Contrato', 'missoes', 'monstro', `inimigos/${slug(inimigo)}`);
   },
   capitulo: async () => {
     const r = await acao('capitulo');
-    if (r) mostrarLuta(r, `Capítulo: ${r.capitulo.titulo}`, 'missoes');
+    if (r) mostrarLuta(r, `Capítulo: ${r.capitulo.titulo}`, 'missoes', 'monstro', `chefes/${slug(r.capitulo.chefe)}`);
   },
   'trabalho-iniciar': async (b) => {
     const horas = +$('#h-' + b.dataset.v).value;

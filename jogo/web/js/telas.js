@@ -16,27 +16,25 @@ const MENU = [
   ['cronica', 'Crônica'],
 ];
 
-const TEMA_REGIAO = {
-  'Vale de Valmora': ['sangue', 'ruinas'],
-  'Floresta dos Enforcados': ['floresta', 'arvores'],
-  'Catedral Afundada': ['catedral', 'catedral'],
-};
+const DETALHE_REGIAO = { valmora: 'ruinas', estrada: 'arvores', marcha: 'arena', 'corvo-alto': 'ruinas', aurelia: 'catedral', 'terras-veladas': 'arvores' };
+const regiaoInfo = (id) => (G.dados.regioes.find((r) => r.id === id) || G.dados.regioes[0]);
 
 // ------------------------------------------------------------ login / criação
 
 function telaLogin(modo = 'entrar') {
   const d = G.dados;
-  const classes = Object.entries(d.classes).map(([id, c], i) => `
-    <label><input type="radio" name="classe" value="${id}" ${i === 0 ? 'checked' : ''}>
-      <div class="mini">${retrato(id, c.nome)}</div>
-      <div class="txt"><b class="ouro">${c.nome}</b><div class="fraco">${c.desc}</div></div>
+  const N = d.niveis;
+  const bases = Object.entries(d.classes).filter(([, c]) => c.pai === 'recruta');
+  const classes = bases.map(([id, c]) => `
+    <label><div class="mini">${retrato(id, c.nome)}</div>
+      <div class="txt"><b class="ouro">${c.nome}</b><div class="fraco">${Object.entries(d.classes).filter(([, x]) => x.pai === id).map(([, x]) => x.nome).join(' ou ')}</div></div>
     </label>`).join('');
   $('#app').innerHTML = `
   <div class="tela-login">
-    <div class="cena">${cena('sangue', 'ruinas')}</div>
+    <div class="cena">${cena('sangue', 'ruinas', 'cenas/login')}</div>
     <div class="marca">
       <h1>Juramento<br>de Cinzas</h1>
-      <p>A companhia foi devorada na Noite Sem Aurora. Você sobreviveu com uma marca que sangra. Venda sua espada, cace os Velados e volte para cobrar o Bispo.</p>
+      <p>Valmora queimou e você sobreviveu. Entre para a Companhia do Corvo Cinzento, venda sua espada numa guerra de barões e suba de recruta a lenda. Mas cuidado: dizem que o céu um dia vai se fechar.</p>
       <div class="tags"><span>RPG de navegador</span><span>Missões em tempo real</span><span>PvP ao vivo e assíncrono</span><span>Dark fantasy</span></div>
     </div>
     <div class="painel">
@@ -48,7 +46,8 @@ function telaLogin(modo = 'entrar') {
         <input name="usuario" placeholder="Usuário" autocomplete="username" required>
         <input name="senha" type="password" placeholder="Senha (mín. 6)" autocomplete="${modo === 'entrar' ? 'current-password' : 'new-password'}" required>
         ${modo === 'criar' ? `<input name="nome" placeholder="Nome do personagem" required maxlength="20">
-          <div class="rotulo">Escolha sua classe</div><div class="classes">${classes}</div>` : ''}
+          <div class="rotulo">Todos começam como Recruta. No nível ${N.classe} você escolhe uma classe, no ${N.especializacao} uma especialização:</div>
+          <div class="classes classes4">${classes}</div>` : ''}
         <button type="submit">${modo === 'entrar' ? 'Entrar no jogo' : 'Jurar vingança'}</button>
       </form>
     </div>
@@ -157,6 +156,7 @@ TELAS.personagem = () => {
         <div class="chip"><span class="rotulo">Armadura</span><b>${st.armadura}</b></div>
         <div class="chip"><span class="rotulo">Honra</span><b>${fmt(e.honra)}</b></div>
       </div>
+      ${painelCaminho()}
       <div class="painel"><div class="linha entre"><h3>Treinamento</h3><span class="fraco pequeno">Cada ponto custa mais que o anterior</span></div>
         <div class="atributos">${atr}</div></div>
       <div class="painel"><h3>Equipado</h3><div class="slots">${slots}</div></div>
@@ -167,17 +167,41 @@ TELAS.personagem = () => {
   </div>`;
 };
 
+function painelCaminho() {
+  const e = G.est, C = G.dados.classes, N = G.dados.niveis, cam = e.derivado.caminho;
+  const etapas = cam.map((c, i) => `${i ? '<span class="fraco">›</span>' : ''}<b class="${i === cam.length - 1 ? 'ouro' : ''}">${C[c].nome}</b>`).join(' ');
+  const opcoes = e.derivado.evolucoes.map((id) => {
+    const c = C[id], ok = e.nivel >= c.nivel;
+    const bonus = Object.entries(c.bonus).map(([k, v]) => `+${v} ${NOME_ATR[k]}`).join(' · ');
+    const acoes = c.acoes.map((a) => G.dados.acoes[a].nome).join(', ');
+    return `<div class="evolucao ${ok ? 'pronta' : ''}">
+      <div class="mini">${retrato(id, c.nome)}</div>
+      <div><b>${c.nome}</b><div class="pequeno fraco">${c.desc}</div>
+        <div class="pequeno mt" style="margin-top:6px">${bonus}${acoes ? ` · libera <span class="ouro">${acoes}</span>` : ''}</div>
+        <button class="peq mt" data-a="evoluir" data-v="${id}" ${ok ? '' : 'disabled'}>${ok ? `Tornar-se ${c.nome}` : `Nível ${c.nivel}`}</button></div>
+    </div>`;
+  }).join('');
+  const prox = e.derivado.evolucoes.length ? '' : e.despertado
+    ? '<p class="pequeno fraco">A Marca do Juramento queima em você: a Fúria da Marca está liberada.</p>'
+    : `<p class="pequeno fraco">Caminho completo por agora. No nível ${N.eclipse}, a história leva ao Eclipse… e ao que vem depois.</p>`;
+  return `<div class="painel"><div class="linha entre"><h3>Caminho</h3><span class="pequeno">${etapas}</span></div>
+    ${opcoes ? `<div class="evolucoes">${opcoes}</div>` : prox}</div>`;
+}
+
 // ------------------------------------------------------------ missões
 
 TELAS.missoes = () => {
   const e = G.est, d = e.derivado;
-  const regiao = e.missao?.regiao || e.ofertas[0]?.regiao || 'Vale de Valmora';
-  const [tema, det] = TEMA_REGIAO[regiao] || ['sangue', 'ruinas'];
+  const rid = e.missao?.regiao_id || e.ofertas[0]?.regiao_id || 'valmora';
+  const reg = regiaoInfo(rid), regiao = reg.nome;
   let cap;
   if (d.capitulo) {
     const c = d.capitulo, ok = e.nivel >= c.nivel;
     cap = `<div class="painel capitulo">
-      <div class="linha entre"><h2>Capítulo ${e.capitulo + 1} · ${c.titulo}</h2><span class="fraco pequeno">nível ${c.nivel}+</span></div>
+      <div class="lutador" style="grid-template-columns:76px minmax(0,1fr);margin-bottom:12px">
+        <div class="mini">${retrato('monstro', c.chefe, `chefes/${slug(c.chefe)}`)}</div>
+        <div><div class="rotulo">${c.ato}</div><h2 style="margin:2px 0">Capítulo ${e.capitulo + 1} · ${c.titulo}</h2><span class="fraco pequeno">nível ${c.nivel}+ · chefe: ${esc(c.chefe)}</span></div>
+      </div>
       <div class="historia">${esc(c.intro)}</div>
       <div class="linha mt"><button data-a="capitulo" ${!ok || e.missao || e.trabalho ? 'disabled' : ''}>Enfrentar ${esc(c.chefe)}</button>
       <span class="fraco pequeno">20 de fôlego · chefe dropa item Raro ou melhor${!ok ? ` · <span class="sangue">requer nível ${c.nivel}</span>` : ''}</span></div>
@@ -203,7 +227,7 @@ TELAS.missoes = () => {
     corpo = `<div class="grade g3">${e.ofertas.map((o) => `
       <div class="painel hover">
         <div class="lutador" style="grid-template-columns:64px minmax(0,1fr)">
-          <div class="mini" style="width:64px;height:84px">${retrato('monstro', o.inimigo)}</div>
+          <div class="mini" style="width:64px;height:84px">${retrato('monstro', o.inimigo, `inimigos/${slug(o.inimigo)}`)}</div>
           <div><h3 style="margin:0">${esc(o.inimigo)}</h3><span class="fraco pequeno">nível ${o.nivel_inimigo}</span></div>
         </div>
         <p class="pequeno mt">${esc(o.texto)}</p>
@@ -219,7 +243,7 @@ TELAS.missoes = () => {
         <button class="peq ouro-btn" data-a="premium" data-v="ofertas">Novos contratos · ${G.dados.premium.ofertas.custo} ${IC.lagrima}</button>
         ${e.folego < 20 ? `<button class="peq ouro-btn" data-a="premium" data-v="folego">Recarregar fôlego · ${G.dados.premium.folego.custo} ${IC.lagrima}</button>` : ''}</div>`;
   }
-  return `${banner('Missões', `Região: ${esc(regiao)}. Aceite um contrato, espere o tempo passar e cobre a cabeça.`, tema, det)}
+  return `${banner('Missões', `Região: ${esc(regiao)}. Aceite um contrato, espere o tempo passar e cobre a cabeça.`, reg.tema, DETALHE_REGIAO[rid], '', `cenas/${rid}`)}
     ${cap}<div class="mt">${corpo}</div>`;
 };
 
@@ -227,7 +251,7 @@ TELAS.missoes = () => {
 
 TELAS.trabalho = () => {
   const e = G.est, D = G.dados;
-  const topo = banner('Trabalho', 'Deixe o personagem trabalhando enquanto você vive a sua vida.' + (D.escala !== 1 ? ` Modo teste: 1 hora de jogo = ${fmtT(3600 / D.escala)}.` : ''), 'noite', 'ruinas');
+  const topo = banner('Trabalho', 'Deixe o personagem trabalhando enquanto você vive a sua vida.' + (D.escala !== 1 ? ` Modo teste: 1 hora de jogo = ${fmtT(3600 / D.escala)}.` : ''), 'noite', 'ruinas', '', 'cenas/trabalho');
   if (e.trabalho) {
     const t = e.trabalho, pronto = agora() >= t.fim;
     return `${topo}<div class="painel">
@@ -251,9 +275,10 @@ TELAS.trabalho = () => {
 // ------------------------------------------------------------ roteiro
 
 TELAS.roteiro = () => {
-  const e = G.est, A = G.dados.acoes;
-  const opcoes = (sel) => Object.entries(A).map(([k, a]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${a.nome}</option>`).join('');
-  return `${banner('Roteiro de Combate', 'Toda luta automática segue este roteiro: missões, chefes, duelos e as emboscadas que você sofre offline.', 'sangue', 'ruinas')}
+  const e = G.est, A = G.dados.acoes, lib = e.derivado.acoes;
+  const opcoes = (sel) => lib.map((k) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${A[k].nome}</option>`).join('');
+  const quemLibera = (k) => k === 'marca' ? 'o Eclipse (nível 100)' : Object.values(G.dados.classes).filter((c) => c.acoes.includes(k)).map((c) => c.nome).join(', ');
+  return `${banner('Roteiro de Combate', 'Toda luta automática segue este roteiro: missões, chefes, duelos e as emboscadas que você sofre offline.', 'sangue', 'ruinas', '', 'cenas/roteiro')}
   <div class="painel">
     <div class="roteiro">${e.roteiro.map((a, i) => `<label>Round <b>${i + 1}</b><select id="r-${i}">${opcoes(a)}</select></label>`).join('')}</div>
     <div class="linha mt">
@@ -268,9 +293,10 @@ TELAS.roteiro = () => {
     <button class="mt" data-a="salvar-roteiro">Salvar roteiro</button>
   </div>
   <h2 class="mt">Ações</h2>
-  <div class="acoes-ajuda">${Object.values(A).map((a) => `<div class="painel"><b class="ouro">${a.nome}</b><div class="pequeno">${a.desc}</div></div>`).join('')}</div>
+  <div class="acoes-ajuda">${Object.entries(A).map(([k, a]) => `<div class="painel" style="${lib.includes(k) ? '' : 'opacity:.55'}"><b class="ouro">${a.nome}</b><div class="pequeno">${a.desc}</div>
+    ${lib.includes(k) ? '' : `<div class="pequeno fraco mt" style="margin-top:6px">Bloqueada · liberada por: ${quemLibera(k)}</div>`}</div>`).join('')}</div>
   <div class="painel mt pequeno"><b class="ouro">Quem ganha de quem:</b> Golpe Pesado quebra a Defesa · Esquiva anula o Golpe Pesado e contra-ataca ·
-  Defesa anula Ataque e Fúria · Fogo Negro atravessa a Esquiva · Fúria é arriscada (você recebe +25%). Se ninguém cair em 12 rounds, vence quem tiver mais % de vida.</div>`;
+  Defesa anula Ataque e Fúria · Bola de Fogo atravessa a Esquiva · Disparo atravessa a Defesa · Golpe Furtivo pune quem ataca · Fúria é arriscada (você recebe +25%). Se ninguém cair em 12 rounds, vence quem tiver mais % de vida.</div>`;
 };
 
 // ------------------------------------------------------------ duelos offline
@@ -296,7 +322,7 @@ TELAS.duelos = () => {
         : `<button class="peq ouro-btn" data-a="espionar" data-v="${o.id}">Espionar roteiro · 1 ${IC.lagrima}</button>`}</div>
       <button class="mt" style="width:100%" data-a="duelo" data-v="${o.id}" ${cd > 0 ? 'disabled' : ''}>${icone('duelos', 'class="ic" style="stroke:#fff;fill:none;stroke-width:2"')} Desafiar</button>
     </div>`).join('');
-  return `${banner('Duelos de Sangue', 'Seu roteiro contra o roteiro deles. Vencer rouba ouro e dá honra. Offline, outros podem te emboscar.', 'sangue', 'arvores')}
+  return `${banner('Duelos de Sangue', 'Seu roteiro contra o roteiro deles. Vencer rouba ouro e dá honra. Offline, outros podem te emboscar.', 'sangue', 'arvores', '', 'cenas/duelos')}
     <div class="linha">${cd > 0 ? `<span>Recuperando: <b data-falta="${e.duelos.cooldown_ate}"></b></span>
       <button class="peq ouro-btn" data-a="premium" data-v="duelo">Sede de Sangue · ${G.dados.premium.duelo.custo} ${IC.lagrima}</button>` : '<span class="verde">Pronto para duelar.</span>'}
       <button class="peq sec" data-a="ir" data-v="roteiro">Editar meu roteiro</button></div>
@@ -313,7 +339,7 @@ TELAS.ferreiro = () => {
     <div class="painel"><div class="linha entre"><b>${c.nome}</b><span class="fraco pequeno">você tem ${e.consumiveis[k] || 0}</span></div><div class="pequeno fraco">${c.desc}</div>
     <button class="peq ouro-btn mt" data-a="consumivel-comprar" data-v="${k}" ${e.ouro < e.derivado.precos_consumiveis[k] ? 'disabled' : ''}>Comprar · ${IC.ouro} ${fmt(e.derivado.precos_consumiveis[k])}</button></div>`).join('');
   return `${banner('Ferreiro', `Peças novas a cada ${fmtMin(120)}. Venda o que não usa na tela do Personagem.`, 'arena', 'ruinas',
-    `<button class="peq ouro-btn mt" data-a="premium" data-v="loja">Subornar o ferreiro (novas peças) · ${D.premium.loja.custo} ${IC.lagrima}</button>`)}
+    `<button class="peq ouro-btn mt" data-a="premium" data-v="loja">Subornar o ferreiro (novas peças) · ${D.premium.loja.custo} ${IC.lagrima}</button>`, 'cenas/ferreiro')}
     <div class="slots">${itens}</div>
     <h2 class="mt">Consumíveis</h2><div class="grade auto">${cons}</div>`;
 };
@@ -333,7 +359,7 @@ TELAS.mercado = () => {
   const servicos = Object.entries(D.premium).map(([k, s]) => `
     <div class="painel hover"><b class="ouro">${s.nome}</b><div class="pequeno fraco">${s.desc}</div>
       <button class="peq ouro-btn mt" data-a="premium" data-v="${k}" ${e.lagrimas < s.custo ? 'disabled' : ''}>${s.custo} ${IC.lagrima}</button></div>`).join('');
-  return `${banner('Mercado Negro', 'Lágrimas de Sangue: a moeda que compra tempo.' + (e.derivado.pacto ? ` Pacto Sombrio ativo até ${new Date(e.premium.pacto_ate * 1000).toLocaleDateString('pt-BR')}.` : ''), 'catedral', 'catedral')}
+  return `${banner('Mercado Negro', 'Lágrimas de Sangue: a moeda que compra tempo.' + (e.derivado.pacto ? ` Pacto Sombrio ativo até ${new Date(e.premium.pacto_ate * 1000).toLocaleDateString('pt-BR')}.` : ''), 'catedral', 'catedral', '', 'cenas/mercado')}
     <div class="painel pequeno" style="border-color:rgba(226,180,90,.35)">Protótipo: os pacotes <b>não cobram nada</b> e creditam as Lágrimas direto, para teste.
       Na versão real entram Pix e cartão por um provedor de pagamento, e o crédito só acontece após a confirmação dele.</div>
     <div class="grade auto mt">${pacotes}</div>
@@ -347,7 +373,7 @@ TELAS.cronica = () => {
   const caps = D.capitulos.slice(0, e.capitulo).map((c, i) => `<div class="painel"><h3>Capítulo ${i + 1} · ${c.titulo}</h3><div class="historia">${esc(c.fim)}</div></div>`).join('');
   const rel = e.relatorios.map((r) => `<tr><td class="fraco pequeno" style="white-space:nowrap">${new Date(r.ts * 1000).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td>
     <td class="${r.vitoria === true ? '' : r.vitoria === false ? 'sangue' : 'fraco'}">${esc(r.texto)}</td></tr>`).join('');
-  return `${banner('Crônica', 'O que aconteceu até aqui, e o que aconteceu enquanto você não estava.', 'noite', 'ruinas')}
+  return `${banner('Crônica', 'O que aconteceu até aqui, e o que aconteceu enquanto você não estava.', 'noite', 'ruinas', '', 'cenas/cronica')}
     <div class="painel"><h3>Prólogo</h3><div class="historia">${esc(D.prologo)}</div></div>
     <div class="grade mt">${caps}</div>
     <h2 class="mt">Relatórios</h2><div class="painel"><table>${rel || '<tr><td>Nada ainda.</td></tr>'}</table></div>`;
@@ -360,7 +386,7 @@ TELAS.ranking = () => {
   const linhas = G.ranking.linhas.map((l, i) => `<tr class="${!l.npc && l.nome === G.est.nome ? 'eu' : ''}">
     <td class="num">${i < 3 ? `<b class="ouro">${i + 1}</b>` : i + 1}</td><td><b>${esc(l.nome)}</b>${l.npc ? ' <span class="fraco pequeno">(npc)</span>' : ''}</td>
     <td>${G.dados.classes[l.classe]?.nome || ''}</td><td class="num">${l.nivel}</td><td class="num">${fmt(l.honra)}</td></tr>`).join('');
-  return `${banner('Ranking de Honra', `Na arena agora: ${G.ranking.arena_online}`, 'arena', 'arena')}
+  return `${banner('Ranking de Honra', `Na arena agora: ${G.ranking.arena_online}`, 'arena', 'arena', '', 'cenas/ranking')}
     <div class="painel"><table><thead><tr><th class="num">#</th><th>Nome</th><th>Classe</th><th class="num">Nível</th><th class="num">Honra</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
 };
 
@@ -378,7 +404,7 @@ TELAS.luta = () => {
       <div class="lutador" id="lut-a"><div class="mini">${retrato(G.est.classe, l.a.nome)}</div>
         <div><h3>${esc(l.a.nome)} <span class="fraco pequeno">nv ${l.a.nivel}</span></h3>${barra(l.a.max_hp, l.a.max_hp, 'grossa')}</div></div>
       <div class="vs">VS</div>
-      <div class="lutador dir" id="lut-b"><div class="mini">${retrato(L.classeB || 'monstro', l.b.nome)}</div>
+      <div class="lutador dir" id="lut-b"><div class="mini">${retrato(L.classeB || 'monstro', l.b.nome, L.chaveB)}</div>
         <div><h3>${esc(l.b.nome)} <span class="fraco pequeno">nv ${l.b.nivel}</span></h3>${barra(l.b.max_hp, l.b.max_hp, 'grossa')}</div></div>
     </div>
     <div class="log mt" id="log-luta"></div>
@@ -392,7 +418,9 @@ function descreverGolpe(nome, acao, g, cura, alvo) {
   let s = `<b>${esc(nome)}</b>: ${A[acao].nome}`;
   if (g.dano) s += ` → <span class="sangue">${g.dano}</span>${g.crit ? ' <b class="ouro">CRÍTICO</b>' : ''}${g.nota ? ` <span class="fraco">(${g.nota})</span>` : ''}`;
   else if (g.esquivou) s += ` → <span class="fraco">${esc(alvo)} evitou</span>`;
+  if (g.dreno) s += ` <span class="verde">(drenou ${g.dreno})</span>`;
   if (cura) s += ` <span class="verde">+${cura} vida</span>`;
+  if (g.veneno) s += ' <span style="color:#b8ff3d">(envenenado)</span>';
   return s;
 }
 
@@ -429,6 +457,8 @@ function iniciarAnimacaoLuta() {
     if (r.golpe_a.dano) { tremer(eb); flutuar(eb, '-' + r.golpe_a.dano, r.golpe_a.crit ? 'crit' : ''); } else if (r.golpe_a.esquivou) flutuar(eb, 'esquivou', 'miss');
     if (r.cura_a) setTimeout(() => flutuar(ea, '+' + r.cura_a, 'cura'), 250);
     if (r.cura_b) setTimeout(() => flutuar(eb, '+' + r.cura_b, 'cura'), 250);
+    if (r.veneno_a) setTimeout(() => flutuar(ea, '-' + r.veneno_a, 'veneno'), 450);
+    if (r.veneno_b) setTimeout(() => flutuar(eb, '-' + r.veneno_b, 'veneno'), 450);
   };
   G.pularLuta = () => { clearInterval(G.animLuta); while (i < l.rounds.length) passo(false); fimLuta(); };
   G.animLuta = setInterval(passo, 850);
@@ -455,8 +485,8 @@ function fimLuta() {
     </div>`;
 }
 
-function mostrarLuta(res, titulo, voltar, classeB = 'monstro') {
-  G.luta = { res, titulo, voltar, classeB };
+function mostrarLuta(res, titulo, voltar, classeB = 'monstro', chaveB = null) {
+  G.luta = { res, titulo, voltar, classeB, chaveB };
   G.tela = 'luta';
   render();
 }

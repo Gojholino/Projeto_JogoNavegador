@@ -333,3 +333,16 @@ tbody tr:hover td { background: rgba(255, 255, 255, .02); }
   .banner { min-height: 160px; padding: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---- caminho de classes / artes ---- */
+.classes.classes4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.classes.classes4 label { cursor: default; }
+.classes.classes4 label:hover { transform: none; }
+.evolucoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 10px; }
+.evolucao { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 12px; border: 1px solid var(--linha2); border-radius: 12px; background: rgba(0, 0, 0, .25); opacity: .7; }
+.evolucao.pronta { opacity: 1; border-color: var(--ouro); box-shadow: 0 0 18px rgba(201, 162, 39, .15); }
+.evolucao .mini { height: 96px; border-radius: 8px; overflow: hidden; }
+.evolucao .mini svg, .evolucao .mini img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.dano-flutuante.veneno { color: #b8ff3d; font-size: 20px; }
+.mini img, .cena img, .banner img.arte { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (max-width: 700px) { .classes.classes4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

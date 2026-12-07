@@ -88,38 +88,74 @@ const P = {
 const icone = (nome, extra = '') => `<svg viewBox="0 0 24 24" ${extra}><path d="${P[nome]}"/></svg>`;
 const LOGO = '<svg viewBox="0 0 40 40"><defs><radialGradient id="lg"><stop offset=".55" stop-color="#ff3b3b" stop-opacity="0"/><stop offset=".66" stop-color="#ff4d4d"/><stop offset="1" stop-color="#ff4d4d" stop-opacity="0"/></radialGradient></defs><circle cx="20" cy="20" r="19" fill="url(#lg)"/><circle cx="20" cy="20" r="11" fill="#0a0709"/><path d="M17 13l5 7-4 2 5 7" stroke="#ff5a3a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
 
+// ---------- artes (imagens do Gemini em web/img, quando existirem) ----------
+const slug = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const arte = (chave) => (G.dados && G.dados.artes && chave && G.dados.artes[chave]) || null;
+
 // ---------- retratos por classe ----------
+// figura = silhueta base; cores = [fundo, luz]
+const FIGURA = {
+  recruta: 'recruta', guerreiro: 'guerreiro', barbaro: 'guerreiro', paladino: 'guerreiro',
+  arqueiro: 'arqueiro', patrulheiro: 'arqueiro', atirador: 'arqueiro',
+  mago: 'mago', elementalista: 'mago', necromante: 'mago',
+  assassino: 'assassino', lamina: 'assassino', envenenador: 'assassino', monstro: 'monstro',
+};
+const CORES = {
+  recruta: ['#3a2a22', '#e0a060'], guerreiro: ['#6e1016', '#ff6a3d'], barbaro: ['#5a1a0a', '#ff8a2a'], paladino: ['#4a3a14', '#ffe08a'],
+  arqueiro: ['#1f3328', '#e3bb6c'], patrulheiro: ['#183a1c', '#9ee070'], atirador: ['#1c2838', '#9cc4ff'],
+  mago: ['#341a55', '#c47dff'], elementalista: ['#123048', '#5fd0ff'], necromante: ['#14301e', '#7dff9a'],
+  assassino: ['#1a1418', '#c0c0c8'], lamina: ['#200a14', '#ff3d6a'], envenenador: ['#1e2a0a', '#b8ff3d'],
+  monstro: ['#3a0b0b', '#ff3b3b'],
+};
+const CORPO = {
+  recruta: `<path d="M150 186c-28 0-46 9-56 22l-34 16c-20 10-28 38-30 76l-6 100h252l-6-100c-2-38-10-66-30-76l-34-16c-10-13-28-22-56-22z"/>
+    <path d="M128 156c0-17 9-29 22-29s22 12 22 29-9 31-22 31-22-14-22-31z"/><path d="M118 136q32-22 64 0l-4 8h-56z"/>
+    <path d="M224 120v200M214 120l10-22 10 22" stroke-width="5"/>`,
+  guerreiro: `<polygon points="176,236 196,244 270,46 250,38"/><rect x="160" y="236" width="42" height="9" transform="rotate(20 181 240)"/>
+    <path d="M150 182c-30 0-48 10-58 24l-40 18c-22 12-30 40-32 80l-6 96h272l-6-96c-2-40-10-68-32-80l-40-18c-10-14-28-24-58-24z"/>
+    <ellipse cx="84" cy="224" rx="40" ry="22"/><ellipse cx="216" cy="224" rx="40" ry="22"/>
+    <path d="M126 150c0-18 10-30 24-30s24 12 24 30-10 32-24 32-24-14-24-32z"/>`,
+  arqueiro: `<path d="M150 186c-26 0-42 8-52 20l-30 14c-20 10-28 36-30 74l-8 106h240l-8-106c-2-38-10-64-30-74l-30-14c-10-12-26-20-52-20z"/>
+    <path d="M128 158c0-16 9-28 22-28s22 12 22 28-9 30-22 30-22-14-22-30z"/>
+    <ellipse cx="150" cy="138" rx="76" ry="13"/><path d="M116 138c2-34 66-34 68 0z"/>
+    <path d="M232 110q46 110 0 220M232 110v220" stroke-width="4"/><path d="M118 200l32 40 32-40"/>`,
+  mago: `<path d="M150 198c-34 2-56 18-68 44L44 400h212l-38-158c-12-26-34-42-68-44z"/>
+    <path d="M150 108c-34 0-46 30-44 62 2 22 18 32 44 34 26-2 42-12 44-34 2-32-10-62-44-62z"/>
+    <ellipse cx="150" cy="166" rx="22" ry="26" fill="#000" stroke="none"/>
+    <line x1="238" y1="96" x2="226" y2="400" stroke-width="7" stroke="#2a1f24" stroke-opacity="1"/>`,
+  assassino: `<path d="M150 190c-26 0-40 10-50 24l-34 20c-16 12-22 34-24 66l-6 100h228l-6-100c-2-32-8-54-24-66l-34-20c-10-14-24-24-50-24z"/>
+    <path d="M150 112c-30 0-42 26-40 56 2 22 16 32 40 34 24-2 38-12 40-34 2-30-10-56-40-56z"/>
+    <path d="M124 170h52v14h-52z" fill="#000" stroke="none"/>
+    <path d="M70 300l-30-70M230 300l30-70" stroke-width="5"/>`,
+  monstro: `<path d="M150 176c-44 0-74 22-88 54L24 400h252l-38-170c-14-32-44-54-88-54z"/>
+    <path d="M116 156c0-26 15-44 34-44s34 18 34 44-15 36-34 36-34-10-34-36z"/>
+    <path d="M120 128l-34-46 12 52M180 128l34-46-12 52M70 260l-30 60M230 260l30 60"/>`,
+};
+const OLHOS = {
+  recruta: [[143, 158]], guerreiro: [[140, 152]], arqueiro: [[142, 160]], mago: [[142, 164], [158, 164]],
+  assassino: [[140, 162], [160, 162]], monstro: [[138, 156], [162, 156]],
+};
+const EXTRA = {
+  barbaro: '<path d="M126 132l-26-30 10 34M174 132l26-30-10 34"/>',
+  paladino: (luz) => `<circle cx="150" cy="150" r="40" fill="none" stroke="${luz}" stroke-opacity=".7" stroke-width="3"/><path d="M40 250h60v90q-30 20-60 0z" />`,
+  necromante: (luz) => `<circle cx="239" cy="90" r="9" fill="none" stroke="${luz}"/><path d="M233 94h12" stroke="${luz}"/>`,
+  elementalista: (luz) => `<path d="M60 120l14 20-10 4 16 24" stroke="${luz}" stroke-width="3" fill="none"/>`,
+};
+
 let _uid = 0;
-function retrato(classe, nome = '') {
+function retrato(classe, nome = '', chaveArte = null) {
+  const img = arte(chaveArte || `retratos/${classe}`);
+  if (img) return `<img src="${img}" alt="${esc(nome)}" style="width:100%;height:100%;object-fit:cover;display:block">`;
   const u = 'r' + (++_uid);
-  const [c1, luz] = { mercenario: ['#6e1016', '#ff6a3d'], cacador: ['#1f3328', '#e3bb6c'], herege: ['#341a55', '#c47dff'], monstro: ['#3a0b0b', '#ff3b3b'] }[classe] || ['#5a2a1a', '#ff6a3d'];
-  const corpo = {
-    mercenario: `<polygon points="176,236 196,244 270,46 250,38"/><rect x="160" y="236" width="42" height="9" transform="rotate(20 181 240)"/>
-      <path d="M150 182c-30 0-48 10-58 24l-40 18c-22 12-30 40-32 80l-6 96h272l-6-96c-2-40-10-68-32-80l-40-18c-10-14-28-24-58-24z"/>
-      <ellipse cx="84" cy="224" rx="40" ry="22"/><ellipse cx="216" cy="224" rx="40" ry="22"/>
-      <path d="M126 150c0-18 10-30 24-30s24 12 24 30-10 32-24 32-24-14-24-32zM124 140l-8-14 14 6-2-16 12 10 6-16 6 16 12-10-2 16 14-6-8 14"/>`,
-    cacador: `<path d="M150 186c-26 0-42 8-52 20l-30 14c-20 10-28 36-30 74l-8 106h240l-8-106c-2-38-10-64-30-74l-30-14c-10-12-26-20-52-20z"/>
-      <path d="M128 158c0-16 9-28 22-28s22 12 22 28-9 30-22 30-22-14-22-30z"/>
-      <ellipse cx="150" cy="138" rx="76" ry="13"/><path d="M116 138c2-34 66-34 68 0z"/>
-      <path d="M60 290l176-34M78 252q-26 40 8 76" stroke-width="5"/><path d="M118 200l32 40 32-40" />`,
-    herege: `<path d="M150 198c-34 2-56 18-68 44L44 400h212l-38-158c-12-26-34-42-68-44z"/>
-      <path d="M150 108c-34 0-46 30-44 62 2 22 18 32 44 34 26-2 42-12 44-34 2-32-10-62-44-62z"/>
-      <ellipse cx="150" cy="166" rx="22" ry="26" fill="#000" stroke="none"/>
-      <line x1="238" y1="96" x2="226" y2="400" stroke-width="7" stroke="#2a1f24" stroke-opacity="1"/>`,
-    monstro: `<path d="M150 176c-44 0-74 22-88 54L24 400h252l-38-170c-14-32-44-54-88-54z"/>
-      <path d="M116 156c0-26 15-44 34-44s34 18 34 44-15 36-34 36-34-10-34-36z"/>
-      <path d="M120 128l-34-46 12 52M180 128l34-46-12 52M70 260l-30 60M230 260l30 60"/>`,
-  }[classe] || '';
-  const olhos = classe === 'monstro'
-    ? `<circle cx="138" cy="156" r="3.5" fill="${luz}" filter="url(#${u}b)"/><circle cx="162" cy="156" r="3.5" fill="${luz}" filter="url(#${u}b)"/><circle cx="138" cy="156" r="1.6" fill="#fff"/><circle cx="162" cy="156" r="1.6" fill="#fff"/>`
-    : classe === 'herege'
-    ? `<circle cx="142" cy="164" r="3" fill="${luz}"/><circle cx="158" cy="164" r="3" fill="${luz}"/><circle cx="239" cy="90" r="14" fill="${luz}" filter="url(#${u}b)"/><circle cx="239" cy="90" r="6" fill="#fff"/>`
-    : `<circle cx="${classe === 'cacador' ? 142 : 140}" cy="${classe === 'cacador' ? 160 : 152}" r="2.4" fill="${luz}" filter="url(#${u}b)"/>`;
+  const fig = FIGURA[classe] || 'monstro';
+  const [c1, luz] = CORES[classe] || CORES.monstro;
+  const extra = typeof EXTRA[classe] === 'function' ? EXTRA[classe](luz) : (EXTRA[classe] || '');
+  const olhos = (OLHOS[fig] || []).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="${luz}" filter="url(#${u}b)"/><circle cx="${x}" cy="${y}" r="1.3" fill="#fff"/>`).join('');
+  const orbe = fig === 'mago' ? `<circle cx="239" cy="90" r="14" fill="${luz}" filter="url(#${u}b)"/><circle cx="239" cy="90" r="6" fill="#fff"/>` : '';
   return `<svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Retrato de ${esc(nome)}">
     <defs>
       <linearGradient id="${u}c" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset=".8" stop-color="#0a080b"/></linearGradient>
-      <radialGradient id="${u}e"><stop offset=".56" stop-color="${luz}" stop-opacity="0"/><stop offset=".63" stop-color="${luz}" stop-opacity=".95"/><stop offset="1" stop-color="${luz}" stop-opacity="0"/></radialGradient>
-      <radialGradient id="${u}m"><stop offset="0" stop-color="#ff5030" stop-opacity=".9"/><stop offset="1" stop-color="#ff5030" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${u}e"><stop offset=".56" stop-color="${luz}" stop-opacity="0"/><stop offset=".63" stop-color="${luz}" stop-opacity=".9"/><stop offset="1" stop-color="${luz}" stop-opacity="0"/></radialGradient>
       <linearGradient id="${u}f" x2="0" y2="1"><stop offset="0" stop-color="#0a080b" stop-opacity="0"/><stop offset="1" stop-color="#0a080b"/></linearGradient>
       <filter id="${u}b"><feGaussianBlur stdDeviation="2.5"/></filter>
     </defs>
@@ -128,10 +164,8 @@ function retrato(classe, nome = '') {
     <circle cx="150" cy="118" r="52" fill="#07060a"/>
     <path d="M0 290l40-40 26 18 30-48 22 30 30-36 32 40 30-30 34 34 26-20 30 28v174H0z" fill="#140e13"/>
     <path d="M20 290v-60h10v-10h8v10h8v60zM250 290v-80h8l6-14 6 14h8v80z" fill="#0f0a0e"/>
-    <g fill="#060507" stroke="${luz}" stroke-opacity=".5" stroke-width="1.6" stroke-linejoin="round">${corpo}</g>
-    ${olhos}
-    ${classe === 'monstro' ? '' : `<circle cx="140" cy="252" r="26" fill="url(#${u}m)"/>
-    <path d="M134 238l7 11-5 4 9 14" stroke="#ff6a4a" stroke-width="2.4" fill="none" stroke-linecap="round"/>`}
+    <g fill="#060507" stroke="${luz}" stroke-opacity=".5" stroke-width="1.6" stroke-linejoin="round">${CORPO[fig]}${extra}</g>
+    ${olhos}${orbe}
     <rect y="320" width="300" height="80" fill="url(#${u}f)"/>
   </svg>`;
 }
@@ -144,7 +178,9 @@ const TEMAS = {
   arena: ['#3a1a08', '#ffae4a'],
   noite: ['#101826', '#9cc4ff'],
 };
-function cena(tema = 'sangue', detalhe = 'ruinas') {
+function cena(tema = 'sangue', detalhe = 'ruinas', chaveArte = null) {
+  const img = arte(chaveArte);
+  if (img) return `<img src="${img}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`;
   const u = 'c' + (++_uid);
   const [c1, luz] = TEMAS[tema] || TEMAS.sangue;
   const estrelas = Array.from({ length: 40 }, (_, i) => `<circle cx="${(i * 397) % 1600}" cy="${(i * 211) % 380}" r="${(i % 3) * .5 + .6}" fill="#fff" opacity="${.15 + (i % 5) * .1}"/>`).join('');
@@ -178,8 +214,8 @@ function cena(tema = 'sangue', detalhe = 'ruinas') {
   </svg>`;
 }
 
-function banner(titulo, texto, tema = 'sangue', detalhe = 'ruinas', extra = '') {
-  return `<div class="banner">${cena(tema, detalhe)}<div><h1>${titulo}</h1>${texto ? `<p>${texto}</p>` : ''}${extra}</div></div>`;
+function banner(titulo, texto, tema = 'sangue', detalhe = 'ruinas', extra = '', chaveArte = null) {
+  return `<div class="banner">${cena(tema, detalhe, chaveArte)}<div><h1>${titulo}</h1>${texto ? `<p>${texto}</p>` : ''}${extra}</div></div>`;
 }
 
 const NOME_ATR = { for: 'FOR', agi: 'AGI', vig: 'VIG', von: 'VON' };
@@ -192,7 +228,7 @@ function itemHtml(it, botoes = '') {
   for (const [k, v] of Object.entries(it.bonus || {})) linhas.push(`<span class="${v < 0 ? 'neg' : ''}">${v > 0 ? '+' : ''}${v} ${NOME_ATR[k]}</span>`);
   const req = it.nivel > G.est.nivel + 2 ? `<span class="neg"> · requer nv ${it.nivel - 2}</span>` : '';
   return `<div class="item r-${it.raridade}">
-    <div class="icone">${icone(it.slot)}</div>
+    <div class="icone">${(() => { const im = arte(`itens/${slug(it.base || '')}`) || arte(`itens/${it.slot}`); return im ? `<img src="${im}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:9px">` : icone(it.slot); })()}</div>
     <div class="nome">${esc(it.nome)}</div>
     <div class="fraco pequeno">${G.dados.slots[it.slot]} · ${rar.nome} · nv ${it.nivel}${req}</div>
     <div class="st">${linhas.join(' · ') || '&nbsp;'}</div>

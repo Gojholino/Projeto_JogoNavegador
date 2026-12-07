@@ -54,7 +54,7 @@ function arenaJogar() {
 
 TELAS.arena = () => {
   const e = G.est, Z = G.dados.zonas, I = G.dados.consumiveis;
-  const topo = (t) => banner('Arena ao Vivo', t, 'arena', 'arena');
+  const topo = (t) => banner('Arena ao Vivo', t, 'arena', 'arena', '', 'cenas/arena');
   if (AR.fase === 'lobby') {
     return `${topo('PvP em tempo real. A cada round, você e o adversário escolhem ao mesmo tempo onde atacar, onde defender e se usam um item.')}
     <div class="grade g3">

@@ -50,7 +50,8 @@ def escolha_ponderada(lista, chave="peso"):
 # ---------------------------------------------------------------- progressão
 
 def xp_para_proximo(nivel):
-    return int(100 * nivel ** 1.5)
+    # Curva longa: chegar ao 100 (o Eclipse) leva meses de jogo, não dias.
+    return int(60 * nivel ** 1.4)
 
 
 def custo_treino(valor):
@@ -71,6 +72,10 @@ def ganhar_xp(p, xp):
         p["xp"] -= xp_para_proximo(p["nivel"])
         p["nivel"] += 1
         subiu += 1
+        if p["nivel"] == D.NIVEL_CLASSE:
+            relatorio(p, "nivel", "Nível 10: você já pode escolher uma classe na tela do Personagem.", True)
+        if p["nivel"] == D.NIVEL_ESPECIALIZACAO:
+            relatorio(p, "nivel", "Nível 30: você já pode escolher uma especialização.", True)
     if subiu:
         relatorio(p, "nivel", f"Você alcançou o nível {p['nivel']}.", True)
     return xp, subiu
@@ -88,6 +93,60 @@ def relatorio(p, tipo, texto, vitoria=None, luta=None):
     del p["relatorios"][40:]
 
 
+# ---------------------------------------------------------------- classes
+
+def caminho(classe):
+    """Recruta -> classe -> especialização, do topo até `classe`."""
+    c, lista = classe, []
+    while c:
+        lista.insert(0, c)
+        c = D.CLASSES[c]["pai"]
+    return lista
+
+
+def acoes_liberadas(classe, despertado=False):
+    acoes = []
+    for c in caminho(classe):
+        acoes += D.CLASSES[c]["acoes"]
+    if despertado:
+        acoes.append("marca")
+    return acoes
+
+
+PASSIVAS_SOMAM = {"crit", "esquiva", "dreno", "veneno"}  # as demais multiplicam
+
+
+def passivas(classe):
+    pas = {}
+    for c in caminho(classe):
+        for k, v in D.CLASSES[c]["passivas"].items():
+            if k in PASSIVAS_SOMAM:
+                pas[k] = pas.get(k, 0) + v
+            elif k == "crit_mult":
+                pas[k] = max(pas.get(k, 1.5), v)
+            else:
+                pas[k] = pas.get(k, 1) * v
+    return pas
+
+
+def evolucoes_possiveis(p):
+    return [cid for cid, c in D.CLASSES.items() if c["pai"] == p["classe"]]
+
+
+def evoluir(p, classe):
+    if classe not in D.CLASSES or D.CLASSES[classe]["pai"] != p["classe"]:
+        raise ErroJogo("Esse caminho não está disponível para você.")
+    c = D.CLASSES[classe]
+    if p["nivel"] < c["nivel"]:
+        raise ErroJogo(f"Requer nível {c['nivel']}.")
+    for k, v in c["bonus"].items():
+        p["attr"][k] += v
+    p["classe"] = classe
+    p["roteiro"] = list(c["roteiro"])
+    relatorio(p, "nivel", f"Você agora é {c['nome']}. Seu roteiro foi trocado pelo sugerido da classe.", True)
+    return {"classe": classe}
+
+
 # ---------------------------------------------------------------- itens
 
 def gerar_item(nivel, slot=None, raridade=None, min_raridade=0):
@@ -99,9 +158,10 @@ def gerar_item(nivel, slot=None, raridade=None, min_raridade=0):
     info = D.SLOTS[slot]
     nivel = max(1, nivel + random.randint(-1, 1))
     m = rar["mult"] * random.uniform(0.9, 1.1)
+    base = random.choice(info["bases"])
     item = {
-        "id": novo_id(), "slot": slot, "raridade": raridade, "nivel": nivel,
-        "nome": random.choice(info["bases"]) + random.choice(D.SUFIXOS[raridade]),
+        "id": novo_id(), "slot": slot, "raridade": raridade, "nivel": nivel, "base": base,
+        "nome": base + random.choice(D.SUFIXOS[raridade]),
         "bonus": {},
     }
     if slot == "arma":
@@ -120,27 +180,25 @@ def gerar_item(nivel, slot=None, raridade=None, min_raridade=0):
     return item
 
 
-def item_inicial(classe):
-    arma = {"id": novo_id(), "slot": "arma", "raridade": "comum", "nivel": 1, "nome": "Espada Enferrujada",
-            "dano": [3, 6], "bonus": {}, "valor": 5}
-    if classe == "cacador":
-        arma.update(nome="Besta de Mão Gasta", dano=[4, 7])
-    if classe == "herege":
-        arma.update(nome="Cajado de Freixo", dano=[2, 5], bonus={"von": 2})
-    roupa = {"id": novo_id(), "slot": "armadura", "raridade": "comum", "nivel": 1, "nome": "Gibão Rasgado",
-             "armadura": 6, "bonus": {}, "valor": 5}
+def item_inicial():
+    arma = {"id": novo_id(), "slot": "arma", "raridade": "comum", "nivel": 1, "base": "Espada Bastarda",
+            "nome": "Espada Enferrujada", "dano": [3, 6], "bonus": {}, "valor": 5}
+    roupa = {"id": novo_id(), "slot": "armadura", "raridade": "comum", "nivel": 1, "base": "Gibão Acolchoado",
+             "nome": "Gibão Rasgado", "armadura": 6, "bonus": {}, "valor": 5}
     return arma, roupa
 
 
 # ---------------------------------------------------------------- estado
 
-def novo_jogador(nome, classe):
-    if classe not in D.CLASSES:
-        raise ErroJogo("Classe inválida.")
-    c = D.CLASSES[classe]
-    arma, roupa = item_inicial(classe)
+VERSAO_ESTADO = 2
+
+
+def novo_jogador(nome, classe=None):
+    c = D.CLASSES["recruta"]
+    arma, roupa = item_inicial()
     p = {
-        "nome": nome, "classe": classe, "nivel": 1, "xp": 0,
+        "versao": VERSAO_ESTADO,
+        "nome": nome, "classe": "recruta", "despertado": False, "nivel": 1, "xp": 0,
         "ouro": 120, "lagrimas": 25, "honra": 0,
         "attr": dict(c["base"]),
         "equip": {s: None for s in D.SLOTS},
@@ -148,7 +206,7 @@ def novo_jogador(nome, classe):
         "consumiveis": {"pocao": 2, "fumaca": 1, "oleo": 1},
         "folego": 100, "folego_max": 100, "folego_ts": agora(),
         "roteiro": list(c["roteiro"]), "padrao": "ataque",
-        "regra": {"ativa": True, "limite": 30, "acao": "cura" if classe == "herege" else "defesa"},
+        "regra": {"ativa": True, "limite": 30, "acao": "defesa"},
         "missao": None, "ofertas": [], "trabalho": None,
         "capitulo": 0,
         "duelos": {"oponentes": [], "cooldown_ate": 0, "espionados": []},
@@ -162,8 +220,24 @@ def novo_jogador(nome, classe):
     p["equip"]["armadura"] = roupa
     p["ofertas"] = [gerar_oferta(p) for _ in range(3)]
     p["duelos"]["oponentes"] = [gerar_oponente(p["nivel"]) for _ in range(5)]
-    relatorio(p, "historia", "Você jurou vingança sobre as cinzas de Valmora.")
+    relatorio(p, "historia", "Valmora queimou. Você sobreviveu com uma espada que não sabia usar.")
     return p
+
+
+def migrar(p):
+    """Atualiza saves antigos (protótipo v1 tinha classes Mercenário/Caçador/Herege)."""
+    if p.get("versao", 1) >= VERSAO_ESTADO:
+        return
+    antiga = {"mercenario": "guerreiro", "cacador": "arqueiro", "herege": "mago"}.get(p.get("classe"))
+    p["classe"] = antiga if antiga and p["nivel"] >= D.NIVEL_CLASSE else "recruta"
+    p["despertado"] = False
+    p["capitulo"] = 0
+    p["roteiro"] = list(D.CLASSES[p["classe"]]["roteiro"])
+    for o in p["duelos"]["oponentes"]:
+        if o.get("classe") not in D.CLASSES:
+            o["classe"] = "recruta"
+    p["versao"] = VERSAO_ESTADO
+    relatorio(p, "historia", "O mundo mudou: a história recomeça na Companhia do Corvo Cinzento.")
 
 
 def atributos_totais(p):
@@ -181,16 +255,19 @@ def stats_combate(p):
     arma = p["equip"].get("arma")
     dmin, dmax = arma["dano"] if arma else (1, 3)
     armadura = sum(it.get("armadura", 0) for it in p["equip"].values() if it)
-    hp = 30 + a["vig"] * 6 + p["nivel"] * 6
+    classe = p.get("classe") or "recruta"
+    pas = passivas(classe)
+    hp = (30 + a["vig"] * 6 + p["nivel"] * 6) * pas.get("hp", 1)
     return {
-        "nome": p["nome"], "nivel": p["nivel"], "classe": p.get("classe"),
-        "max_hp": hp, "dano": [round(dmin + a["for"] * 0.6), round(dmax + a["for"] * 0.6)],
-        "armadura": armadura, **a,
+        "nome": p["nome"], "nivel": p["nivel"], "classe": classe,
+        "max_hp": round(hp), "dano": [round(dmin + a["for"] * 0.6), round(dmax + a["for"] * 0.6)],
+        "armadura": armadura, "pas": pas, "acoes": acoes_liberadas(classe, p.get("despertado", False)), **a,
     }
 
 
 def atualizar(p):
     """Atualizações que dependem do tempo (chamar em toda requisição)."""
+    migrar(p)
     t = agora()
     passo = minutos(3)  # 1 de fôlego a cada 3 min de jogo
     if p["folego"] >= p["folego_max"]:
@@ -208,10 +285,18 @@ def atualizar(p):
 
 # ---------------------------------------------------------------- combate automático
 
+ACOES_BASICAS = {"ataque", "pesado", "defesa", "esquiva"}
+# quanto a Defesa Absoluta deixa passar / chance da Esquiva evitar, por ação de quem ataca
+PASSA_DEFESA = {"ataque": 0.15, "pesado": 0.6, "furia": 0.4, "marca": 0.5, "magia": 0.5, "disparo": 0.7, "furtivo": 0.3}
+EVITA_ESQUIVA = {"ataque": 0.5, "pesado": 1.0, "furia": 0.35, "marca": 0.35, "disparo": 0.5, "furtivo": 0.7}
+
+
 def _prep(st, roteiro, padrao="ataque", regra=None):
     f = dict(st)
+    f.setdefault("pas", {})
+    f.setdefault("acoes", list(D.ACOES))  # monstros: tudo liberado
     f.update(hp=st["max_hp"], roteiro=roteiro, padrao=padrao, regra=regra,
-             curas=0, furia_usada=False, ultima=None, regra_usada=False)
+             curas=0, furia_usada=False, marca_usada=False, ultima=None, regra_usada=False, veneno=0)
     return f
 
 
@@ -221,14 +306,18 @@ def _escolher(f, r):
     if regra and regra.get("ativa") and not f["regra_usada"] and f["hp"] * 100 / f["max_hp"] < regra["limite"]:
         acao = regra["acao"]
         f["regra_usada"] = True
+    if acao not in ACOES_BASICAS and acao not in f["acoes"]:
+        acao = "ataque"  # ação ainda não liberada pela classe
     if acao == "furia" and (f["furia_usada"] or r < 3):
         acao = "ataque"
-    if acao == "magia" and f["ultima"] == "magia":
+    if acao == "marca" and (f["marca_usada"] or r < 3):
         acao = "ataque"
     if acao == "cura" and f["curas"] >= 2:
         acao = "defesa"
     if acao == "furia":
         f["furia_usada"] = True
+    if acao == "marca":
+        f["marca_usada"] = True
     if acao == "cura":
         f["curas"] += 1
     f["ultima"] = acao
@@ -236,11 +325,11 @@ def _escolher(f, r):
 
 
 def chance_esquiva(a, d):
-    return clamp(0.05 + (d["agi"] - a["agi"]) * 0.02, 0.03, 0.40)
+    return clamp(0.05 + (d["agi"] - a["agi"]) * 0.02 + d.get("pas", {}).get("esquiva", 0), 0.03, 0.45)
 
 
 def chance_critico(a):
-    return clamp(0.04 + a["agi"] * 0.009, 0.04, 0.45)
+    return clamp(0.04 + a["agi"] * 0.009 + a.get("pas", {}).get("crit", 0), 0.04, 0.55)
 
 
 def reducao_armadura(d):
@@ -248,21 +337,32 @@ def reducao_armadura(d):
 
 
 def dano_magico(a, d):
-    return (2 + a["von"] * 0.7 + a["nivel"] * 0.6) * (1 - clamp(d["von"] * 0.01, 0, 0.45)) * random.uniform(0.9, 1.1)
+    # resistência relativa: Vontade do alvo contra Vontade de quem conjura
+    resist = 0.4 * d["von"] / (d["von"] + a["von"])
+    return (2 + a["von"] * 1.0 + a["nivel"] * 1.0) * (1 - resist) * random.uniform(0.9, 1.1)
 
 
 def _golpe(a, d, aa, da):
     """Dano que `a` causa em `d` no round, dadas as ações dos dois."""
+    pa = a.get("pas", {})
     tipo, mult, garantido, nota = None, 1.0, False, None
     if aa == "ataque":
         tipo = "fis"
     elif aa == "pesado":
         tipo, mult = "fis", 1.7
     elif aa == "furia":
-        tipo, mult = "fis", 2.3
+        tipo, mult = "fis", 2.3 * pa.get("furia", 1)
+    elif aa == "marca":
+        tipo, mult = "fis", 2.8
+    elif aa == "disparo":
+        tipo, mult = "fis", 1.4 * pa.get("disparo", 1)
+    elif aa == "furtivo":
+        tipo, mult = "fis", 1.8 * pa.get("furtivo", 1)
+        if da in ("defesa", "esquiva"):
+            mult = 1.0
     elif aa == "magia":
-        tipo = "mag"
-    elif aa == "defesa" and da in ("ataque", "furia"):
+        tipo, mult = "mag", pa.get("mag", 1) * (0.7 if a.get("magia_seguida") else 1)
+    elif aa == "defesa" and da in ("ataque", "furia", "marca"):
         tipo, mult, garantido, nota = "fis", 0.5, True, "revide"
     elif aa == "esquiva" and da == "pesado":
         tipo, mult, garantido, nota = "fis", 1.0, True, "contra-ataque"
@@ -270,23 +370,32 @@ def _golpe(a, d, aa, da):
         return {"dano": 0}
     if not garantido:
         if da == "defesa":
-            mult *= {"ataque": 0.15, "pesado": 0.6, "furia": 0.4, "magia": 0.5}[aa]
-            nota = "bloqueado" if aa != "pesado" else "guarda quebrada"
+            passa = PASSA_DEFESA[aa]
+            if aa in ("ataque", "furia", "marca"):
+                passa *= d.get("pas", {}).get("defesa", 1)  # Paladino segura mais
+            mult *= passa
+            nota = "guarda quebrada" if aa == "pesado" else "atravessou a guarda" if aa == "disparo" else "bloqueado"
         if da == "esquiva" and tipo == "fis":
-            if random.random() < {"ataque": 0.5, "pesado": 1.0, "furia": 0.35}[aa]:
+            if random.random() < EVITA_ESQUIVA[aa]:
                 return {"dano": 0, "esquivou": True}
         if tipo == "fis" and random.random() < chance_esquiva(a, d):
             return {"dano": 0, "esquivou": True}
-    if da == "furia":
+    if da in ("furia", "marca"):
         mult *= 1.25
     if tipo == "fis":
-        dano = random.uniform(*a["dano"]) * mult * (1 - reducao_armadura(d))
+        dano = random.uniform(*a["dano"]) * mult * (1 - reducao_armadura(d)) * pa.get("fis", 1)
     else:
         dano = dano_magico(a, d) * mult
-    crit = tipo == "fis" and random.random() < chance_critico(a)
+    chance = chance_critico(a) + (0.15 if aa == "furtivo" else 0)
+    crit = tipo == "fis" and random.random() < chance
     if crit:
-        dano *= 1.5
-    return {"dano": max(1, round(dano)), "crit": crit, "nota": nota}
+        dano *= pa.get("crit_mult", 1.5)
+    res = {"dano": max(1, round(dano)), "crit": crit, "nota": nota}
+    if tipo == "mag" and pa.get("dreno"):
+        res["dreno"] = round(res["dano"] * pa["dreno"])
+    if tipo == "fis" and pa.get("veneno"):
+        res["veneno"] = True
+    return res
 
 
 def luta_automatica(sa, sb, roteiro_a, roteiro_b, padrao_a="ataque", padrao_b="ataque", regra_a=None, regra_b=None):
@@ -294,21 +403,35 @@ def luta_automatica(sa, sb, roteiro_a, roteiro_b, padrao_a="ataque", padrao_b="a
     B = _prep(sb, roteiro_b, padrao_b, regra_b)
     rounds = []
     for r in range(1, MAX_ROUNDS + 1):
+        A["magia_seguida"] = A["ultima"] == "magia"
+        B["magia_seguida"] = B["ultima"] == "magia"
         aa, ba = _escolher(A, r), _escolher(B, r)
         ga, gb = _golpe(A, B, aa, ba), _golpe(B, A, ba, aa)
         B["hp"] -= ga["dano"]
         A["hp"] -= gb["dano"]
-        cura_a = cura_b = 0
-        for f, acao, nome in ((A, aa, "a"), (B, ba, "b")):
-            if acao == "cura" and f["hp"] > 0:
-                c = min(f["max_hp"] - f["hp"], round(f["max_hp"] * 0.15 + f["von"] * 0.8))
-                f["hp"] += c
-                if nome == "a":
-                    cura_a = c
-                else:
-                    cura_b = c
+        extra = {"a": 0, "b": 0}  # cura + dreno
+        veneno = {"a": 0, "b": 0}
+        for f, outro, acao, g, lado in ((A, B, aa, ga, "a"), (B, A, ba, gb, "b")):
+            if g.get("veneno"):
+                outro["veneno"] = 3
+                outro["veneno_dano"] = max(2, round(outro["max_hp"] * f["pas"]["veneno"]))
+            if f["hp"] <= 0:
+                continue
+            c = 0
+            if acao == "cura":
+                c += round((f["max_hp"] * 0.15 + f["von"] * 0.8) * f["pas"].get("cura", 1))
+            c += g.get("dreno", 0)
+            c = min(f["max_hp"] - f["hp"], c)
+            f["hp"] += c
+            extra[lado] = c
+        for f, lado in ((A, "a"), (B, "b")):
+            if f["veneno"] > 0 and f["hp"] > 0:
+                f["hp"] -= f["veneno_dano"]
+                veneno[lado] = f["veneno_dano"]
+                f["veneno"] -= 1
         rounds.append({"r": r, "acao_a": aa, "acao_b": ba, "golpe_a": ga, "golpe_b": gb,
-                       "cura_a": cura_a, "cura_b": cura_b, "hp_a": max(0, A["hp"]), "hp_b": max(0, B["hp"])})
+                       "cura_a": extra["a"], "cura_b": extra["b"], "veneno_a": veneno["a"], "veneno_b": veneno["b"],
+                       "hp_a": max(0, A["hp"]), "hp_b": max(0, B["hp"])})
         if A["hp"] <= 0 or B["hp"] <= 0:
             break
     if A["hp"] <= 0 and B["hp"] <= 0:
@@ -330,44 +453,67 @@ def luta_jogador(p, st_inimigo, roteiro_inimigo):
 
 # ---------------------------------------------------------------- inimigos
 
-PADROES_MONSTRO = [
+PADROES_HUMANO = [
     ["ataque", "ataque", "pesado", "ataque", "pesado", "ataque"],
     ["pesado", "ataque", "defesa", "pesado", "furia", "ataque"],
     ["ataque", "esquiva", "ataque", "esquiva", "furia", "ataque"],
     ["defesa", "ataque", "ataque", "pesado", "ataque", "furia"],
+    ["disparo", "esquiva", "disparo", "ataque", "disparo", "ataque"],
+]
+PADROES_DEMONIO = [
     ["magia", "ataque", "magia", "ataque", "magia", "ataque"],
+    ["pesado", "pesado", "furia", "ataque", "pesado", "ataque"],
+    ["ataque", "magia", "pesado", "magia", "furia", "ataque"],
 ]
 
 
-def gerar_monstro(nome, nivel, poder=1.0):
-    attr = 3 + nivel * 1.6
+def gerar_monstro(nome, nivel, poder=1.0, demonio=False):
+    attr = 3 + nivel * 1.45
     st = {
-        "nome": nome, "nivel": nivel, "classe": None,
+        "nome": nome, "nivel": nivel, "classe": "monstro",
         "for": round(attr), "agi": round(attr * random.uniform(0.7, 1.1)), "vig": round(attr),
-        "von": round(attr * random.uniform(0.7, 1.1)),
+        # humanos resistem pouco à magia; demônios, muito
+        "von": round(attr * (random.uniform(0.9, 1.2) if demonio else random.uniform(0.35, 0.6))),
     }
     st["max_hp"] = round((30 + st["vig"] * 6 + nivel * 6) * 1.15 * poder)
     md = 1 + (poder - 1) / 2  # chefe: vida escala cheia, dano só metade
     st["dano"] = [round((3 + nivel * 2.4) * md), round((6 + nivel * 3.6) * md)]
     st["armadura"] = round(nivel * 3)
-    return st, random.choice(PADROES_MONSTRO)
+    return st, random.choice(PADROES_DEMONIO if demonio else PADROES_HUMANO)
+
+
+def classe_para_nivel(nivel):
+    if nivel < D.NIVEL_CLASSE:
+        return "recruta"
+    filhas = lambda pai: [c for c, x in D.CLASSES.items() if x["pai"] == pai]  # noqa: E731
+    base = random.choice(filhas("recruta"))
+    if nivel < D.NIVEL_ESPECIALIZACAO:
+        return base
+    return random.choice(filhas(base))
 
 
 def gerar_oponente(nivel):
     """Um 'jogador' para os duelos offline (no protótipo, gerado pelo servidor)."""
     nivel = max(1, nivel + random.randint(-2, 2))
-    classe = random.choice(list(D.CLASSES))
-    c = D.CLASSES[classe]
-    attr = dict(c["base"])
-    for _ in range((nivel - 1) * 3):
-        k = random.choice(list(attr))
+    classe = classe_para_nivel(nivel)
+    attr = dict(D.CLASSES["recruta"]["base"])
+    for c in caminho(classe):
+        for k, v in D.CLASSES[c]["bonus"].items():
+            attr[k] += v
+    pesos = dict(attr)
+    for _ in range((nivel - 1) * 4):
+        k = random.choices(list(pesos), weights=list(pesos.values()))[0]
         attr[k] += 1
     equip = {s: None for s in D.SLOTS}
     for s in ["arma", "armadura"] + random.sample(["elmo", "luvas", "botas", "amuleto", "anel"], 2):
         equip[s] = gerar_item(nivel, s, min_raridade=0)
         equip[s]["nivel"] = nivel
-    acoes = list(D.ACOES)
-    roteiro = random.choice([list(c["roteiro"]), [random.choice(acoes) for _ in range(6)]])
+    roteiro = list(D.CLASSES[classe]["roteiro"])
+    if random.random() < 0.4:  # alguns jogadores bagunçam o roteiro
+        liberadas = list(ACOES_BASICAS) + acoes_liberadas(classe)
+        roteiro[random.randrange(6)] = random.choice(liberadas)
+    if roteiro[:2].count("furia"):
+        roteiro = [a if not (i < 2 and a == "furia") else "ataque" for i, a in enumerate(roteiro)]
     return {
         "id": novo_id(), "nome": random.choice(D.NOMES_JOGADORES), "nivel": nivel, "classe": classe,
         "attr": attr, "equip": equip, "roteiro": roteiro,
@@ -377,21 +523,22 @@ def gerar_oponente(nivel):
 
 # ---------------------------------------------------------------- missões
 
-def regiao_do_nivel(nivel):
+def regiao_do_nivel(p):
     reg = D.REGIOES[0]
     for r in D.REGIOES:
-        if nivel >= r["nivel"]:
+        if p["nivel"] >= r["nivel"] and (not r.get("eclipse") or p.get("despertado")):
             reg = r
     return reg
 
 
 def gerar_oferta(p):
     n = p["nivel"]
-    reg = regiao_do_nivel(n)
+    reg = regiao_do_nivel(p)
     inimigo = random.choice(reg["inimigos"])
-    dur = random.randint(3, min(20, 8 + n // 2))
+    dur = random.randint(3, min(20, 8 + n // 4))
     return {
-        "id": novo_id(), "regiao": reg["nome"], "inimigo": inimigo,
+        "id": novo_id(), "regiao": reg["nome"], "regiao_id": reg["id"], "inimigo": inimigo,
+        "demonio": bool(reg.get("eclipse")),
         "texto": random.choice(reg["textos"]).format(inimigo=inimigo),
         "nivel_inimigo": max(1, n + random.randint(-1, 1)),
         "duracao": dur, "folego": dur * 2,
@@ -440,7 +587,7 @@ def concluir_missao(p):
         raise ErroJogo("Nenhuma missão em andamento.")
     if agora() < m["fim"]:
         raise ErroJogo("A missão ainda não terminou.")
-    st, rot = gerar_monstro(m["inimigo"], m["nivel_inimigo"])
+    st, rot = gerar_monstro(m["inimigo"], m["nivel_inimigo"], demonio=m.get("demonio", False))
     luta = luta_jogador(p, st, rot)
     res = {"luta": luta, "venceu": luta["venceu_a"], "ouro": 0, "xp": 0, "item": None}
     if luta["venceu_a"]:
@@ -469,12 +616,12 @@ def cancelar_missao(p):
 def lutar_capitulo(p):
     ocupado(p)
     if p["capitulo"] >= len(D.CAPITULOS):
-        raise ErroJogo("Você terminou o Ato I. Mais capítulos em breve.")
+        raise ErroJogo("Você chegou ao fim da história disponível. Mais capítulos em breve.")
     cap = D.CAPITULOS[p["capitulo"]]
     if p["nivel"] < cap["nivel"]:
         raise ErroJogo(f"Requer nível {cap['nivel']}.")
     gastar_folego(p, 20)
-    st, rot = gerar_monstro(cap["chefe"], max(p["nivel"], cap["nivel"]), cap["poder"])
+    st, rot = gerar_monstro(cap["chefe"], max(p["nivel"], cap["nivel"]), cap["poder"], demonio=cap["nivel"] >= D.NIVEL_ECLIPSE)
     luta = luta_jogador(p, st, rot)
     res = {"luta": luta, "venceu": luta["venceu_a"], "ouro": 0, "xp": 0, "item": None, "capitulo": cap}
     if luta["venceu_a"]:
@@ -483,6 +630,9 @@ def lutar_capitulo(p):
         res["item"] = gerar_item(p["nivel"], min_raridade=2)
         res["item_guardado"] = guardar_item(p, res["item"])
         p["capitulo"] += 1
+        if cap.get("despertar"):
+            p["despertado"] = True
+            p["ofertas"] = [gerar_oferta(p) for _ in range(3)] if not p["missao"] else p["ofertas"]
         relatorio(p, "historia", f"Capítulo concluído: {cap['titulo']}. {cap['fim']}", True)
     else:
         relatorio(p, "historia", f"{cap['chefe']} derrotou você. A Marca ainda sangra.", False)
@@ -572,10 +722,15 @@ def vender(p, item_id):
 def salvar_roteiro(p, roteiro, padrao, regra):
     if len(roteiro) != 6 or any(a not in D.ACOES for a in roteiro) or padrao not in D.ACOES:
         raise ErroJogo("Roteiro inválido.")
-    if roteiro.count("furia") > 1:
-        raise ErroJogo("A Fúria da Marca só pode ser usada uma vez por luta.")
-    if "furia" in roteiro[:2]:
-        raise ErroJogo("A Fúria da Marca só pode ser usada a partir do round 3.")
+    liberadas = ACOES_BASICAS | set(acoes_liberadas(p["classe"], p.get("despertado")))
+    for a in roteiro + [padrao, regra.get("acao")]:
+        if a in D.ACOES and a not in liberadas:
+            raise ErroJogo(f"{D.ACOES[a]['nome']} ainda não foi liberada para a sua classe.")
+    for especial in ("furia", "marca"):
+        if roteiro.count(especial) > 1:
+            raise ErroJogo(f"{D.ACOES[especial]['nome']} só pode ser usada uma vez por luta.")
+        if especial in roteiro[:2]:
+            raise ErroJogo(f"{D.ACOES[especial]['nome']} só pode ser usada a partir do round 3.")
     limite = int(regra.get("limite", 30))
     if regra.get("acao") not in D.ACOES or not 10 <= limite <= 70:
         raise ErroJogo("Regra inválida.")
@@ -770,6 +925,9 @@ def visao(p):
         "precos_consumiveis": {c: preco_consumivel(p, c) for c in D.CONSUMIVEIS},
         "ouro_hora": {t: ouro_por_hora(p, t) for t in D.TRABALHOS},
         "capitulo": D.CAPITULOS[p["capitulo"]] if p["capitulo"] < len(D.CAPITULOS) else None,
+        "caminho": caminho(p["classe"]),
+        "evolucoes": evolucoes_possiveis(p),
+        "acoes": list(dict.fromkeys(acoes_liberadas(p["classe"], p.get("despertado")))),
         "pacto": pacto_ativo(p),
         "folego_prox": p["folego_ts"] + minutos(3) if p["folego"] < p["folego_max"] else None,
         "custo_acelerar": custo_acelerar(max(0, (p["missao"] or p["trabalho"])["fim"] - agora()))

@@ -40,7 +40,7 @@ class Registro(BaseModel):
     usuario: str
     senha: str
     nome: str
-    classe: str
+    classe: str = "recruta"
 
 
 class Login(BaseModel):
@@ -90,7 +90,24 @@ def dados():
         "consumiveis": D.CONSUMIVEIS, "trabalhos": D.TRABALHOS, "capitulos": D.CAPITULOS,
         "premium": D.PREMIUM, "pacotes": D.PACOTES_LAGRIMAS, "zonas": {k: v["nome"] for k, v in ZONAS.items()},
         "escala": R.ESCALA,
+        "niveis": {"classe": D.NIVEL_CLASSE, "especializacao": D.NIVEL_ESPECIALIZACAO, "eclipse": D.NIVEL_ECLIPSE},
+        "regioes": [{"id": r["id"], "nome": r["nome"], "nivel": r["nivel"], "tema": r["tema"]} for r in D.REGIOES],
+        "artes": artes_disponiveis(),
     }
+
+
+def artes_disponiveis():
+    """Imagens em web/img (ex.: img/retratos/guerreiro.png -> chave "retratos/guerreiro").
+    O cliente usa a imagem quando existe e cai no desenho SVG quando não existe."""
+    pasta = os.path.join(WEB, "img")
+    artes = {}
+    for raiz, _, arquivos in os.walk(pasta):
+        for nome in arquivos:
+            base, ext = os.path.splitext(nome)
+            if ext.lower() in (".png", ".webp", ".jpg", ".jpeg"):
+                rel = os.path.relpath(os.path.join(raiz, nome), pasta).replace(os.sep, "/")
+                artes[rel.rsplit(".", 1)[0].lower()] = "/static/img/" + rel
+    return artes
 
 
 @app.get("/api/estado")
@@ -112,6 +129,7 @@ ACOES = {
     "trabalho_concluir": lambda p, a: R.concluir_trabalho(p),
     "trabalho_cancelar": lambda p, a: R.cancelar_trabalho(p),
     "treinar": lambda p, a: R.treinar(p, a["atributo"]),
+    "evoluir": lambda p, a: R.evoluir(p, a["classe"]),
     "equipar": lambda p, a: R.equipar(p, a["id"]),
     "desequipar": lambda p, a: R.desequipar(p, a["slot"]),
     "vender": lambda p, a: R.vender(p, a["id"]),
